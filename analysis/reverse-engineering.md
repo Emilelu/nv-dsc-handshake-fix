@@ -1,0 +1,93 @@
+# Reverse engineering notes
+
+Driver: `nvlddmkm.sys` build `32.0.16.1088` (GeForce 580.88 branch)
+Size: 120,332,520 bytes — MD5 `412cb552e064341dc5f43b2772563b89`
+
+All symbols listed below are C++ decorated strings present in the binary's `.text`
+section, which makes function identification straightforward.
+
+## Key functions
+
+| Symbol | Range | Size |
+|---|---|---|
+| `DisplayPort::ConnectorImpl::trainLinkOptimized` | `0x462a1 - 0x47869` | 0x15C8 |
+| `DisplayPort::ConnectorImpl::setDeviceDscState` | `0x44fb0 - 0x45229` | 0x279 |
+| `DisplayPort::ConnectorImpl2x::enableFlush` | `0x4a6d1 - 0x4a729` | 0x58 |
+| `DisplayPort::EvoMainLink2x::setFlushMode` | `0x60920 - 0x60a31` | 0x111 |
+| `DisplayPort::DeviceImpl::setDscEnable` | `0x564f0 - 0x56cb3` | 0x7C3 |
+| `DisplayPort::ConnectorImpl::notifyAttachEnd` | `0x3e100 - 0x3e4ce` | 0x3CE |
+| `DisplayPort::ConnectorImpl2x::notifyAttachEnd` (wrapper) | `0x4c7d0 - 0x4c809` | 0x39 |
+
+Function boundaries are from the `.pdata` exception table (79,616 entries).
+
+## The silent-failure chain
+
+```
+trainLinkOptimized()
+  ├─ 0x46e42  call [vtable]                 ; "is this training redundant?"
+  ├─ 0x46e4a  jne 0x46e97                   ; yes -> skip
+  │            0x46e97  print "Skipping redundant LT."
+  │            0x46eb7  jmp 0x4729d         ; bypass training
+  │            0x4729d  mov al, 1           ; report SUCCESS
+  │
+  ├─ 0x46f02  call enableFlush (vtable+0x3f0)
+  ├─ 0x46f0e  jne 0x47072                   ; success -> straight to completion
+  │            ...                          ; failure -> 0x46f14 retry path (2 rounds max)
+  │
+  └─ 0x47576  mov ecx, [rbx+0x388]          ; head/stream count
+     0x4757e  jne 0x475f1                   ; non-zero -> skip forceTrain fallback
+```
+
+When training is skipped, `bLinkTrainingStatus` remains false, so
+`setDeviceDscState(dev, true)` is never reached and `DPCD 0x160 (DSC_ENABLE)` is never
+written. The mode list then contains only non-DSC modes (50/59/60 Hz at 4K).
+
+## DSC enable path
+
+`DeviceImpl::setDscEnable` (`0x564f0`):
+
+```
+0x565fd  mov edx, 0x160          ; DPCD address = DSC_ENABLE
+0x56609  call [vtable+0x1b0]     ; AUX write
+0x5660f  test eax, eax
+0x56611  je 0x1400566a4          ; success -> continue
+0x56617  ... log "setDscEnable" ...
+0x56675  xor al, al              ; failure -> return false, NO RETRY
+```
+
+There is no retry loop and no space to inject one: the function frame is 0xD0 bytes,
+contains SEH setup, and every byte is occupied by the version-string formatting code
+(the `0xcccccccd` magic constants at `0x5670c`, `0x56722`, `0x567bc`, `0x567d2` are
+divide-by-10 sequences).
+
+The four call sites of `setDeviceDscState` (`0x3de15`, `0x3ea69`, `0x4c415`, `0x4cf39`)
+all pass `r8d = 0` — they are the *disable* path only.
+
+## Why 25% still fails
+
+`DPCD 0x160` is an AUX transaction to the sink. It fails when the sink is not yet
+ready (monitor still powering up, AUX channel not settled) or when link training has
+not completed. That is a hardware timing problem, not a branch that can be NOPed.
+
+`setFlushMode` (`0x60920`) is likewise a GPU register command
+(`NVC370_CTRL_CMD_SET_SOR_FLUSH_MODE`, `edx=0xc3700401` at `0x609cd`); on failure it
+returns `al=0` and the caller prints `Set flush mode phase 1 failed`.
+
+## Verification method
+
+`boot-history.log` records, per boot:
+
+```
+timestamp | uptime | current=<mode> | 4K=[rates] | 152=YES/NO | drv=<md5>
+```
+
+Grouping by `drv` separates stock / v1 / v2 / v3 samples. Success is defined as
+`152=YES` on a cold boot with no user intervention.
+
+## References
+
+- NVIDIA/open-gpu-kernel-modules issue #1405 — same `dpPreModeset()` /
+  `trainLinkOptimized()` silent-skip mechanism on the Linux driver.
+- CU official DSC support note: Turing (RTX 20 / GTX 16) supports DSC over DP 1.4;
+  when the pixel rate exceeds the single-head limit the GPU may use two internal
+  heads. GTX 1600-series single-head limit: 1330 MHz.

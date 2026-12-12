@@ -1,0 +1,90 @@
+# nv-dsc-handshake-fix
+
+Workaround for NVIDIA DisplayPort **DSC handshake failures on cold boot** — high refresh
+modes (4K 144/152 Hz) disappear from the mode list and the display falls back to 60 Hz
+until the cable is physically re-plugged.
+
+This repository documents the reverse-engineered root cause and provides byte-level
+patches for `nvlddmkm.sys` (Windows kernel display driver).
+
+> **Status: experimental.** Tested on one machine only:
+> Lenovo Legion R7000 2020 / GTX 1650 (TU117M) / HKC G28XR 4K 144 Hz,
+> driver `32.0.16.1088` (GeForce 580.88 branch), Windows 11 25H2 (26200).
+
+## The problem
+
+On this hardware, 3840x2160 @ 152 Hz 12 bpc RGB requires DSC compression of roughly
+2.2:1 (`pixel clock 1321.8 MHz`, just 8 MHz below the GTX 1600-series single-head
+limit of 1330 MHz). On a cold boot the driver often fails to negotiate DSC and simply
+never enumerates the high-refresh modes — only `50/59/60 Hz` remain available.
+
+Re-plugging the cable several times eventually works, because a real HPD (hot-plug
+detect) forces the driver to redo link training and DSC enable.
+
+## Root cause (reverse engineered)
+
+`DisplayPort::ConnectorImpl::trainLinkOptimized` (`[0x462a1, 0x47869)` in this build)
+contains several early-out paths that skip link training while still reporting success:
+
+| Site | Logic |
+|---|---|
+| `0x46E4A` | `jne` into the `Skipping redundant LT.` branch — returns `al = 1` without training |
+| `0x4757E` | `jne` over the `forceTrain` fallback when `[rbx+0x388] != 0` |
+| `0x46F0E` | `jne` straight to completion when `enableFlush()` reports success — no verification/retry |
+
+Because `bLinkTrainingStatus` stays false, `setDeviceDscState(dev, true)` is skipped and
+`DPCD 0x160 (DSC_ENABLE)` is never written. The sink receives a DSC stream it cannot
+decode, or the high-refresh modes are never offered at all.
+
+This matches [NVIDIA/open-gpu-kernel-modules issue #1405](https://github.com/NVIDIA/open-gpu-kernel-modules/issues/1405)
+for the Linux driver, which describes the same `dpPreModeset()` / `trainLinkOptimized()`
+silent-failure mechanism.
+
+## Patches
+
+See [`patches/patch-definitions.json`](patches/patch-definitions.json).
+
+| Version | Changes | Measured cold-boot success |
+|---|---|---|
+| v1 | `0x46E4A` only | 0/2 (0%) |
+| v2 | `0x46E4A` + `0x4757E` | 6/8 (75%) |
+| **v3** | `0x46E4A` + `0x4757E` + `0x46F0E` | 1/1 (100%), 5 h stable |
+
+## Usage
+
+You must supply your own `nvlddmkm.sys` — this repository contains no NVIDIA binaries.
+
+1. Locate your driver:
+   `C:\Windows\System32\DriverStore\FileRepository\<package>\nvlddmkm.sys`
+2. Verify its MD5 equals `412cb552e064341dc5f43b2772563b89` (build 32.0.16.1088).
+3. Apply a patch:
+
+   ```
+   python tools/apply_patch.py --input nvlddmkm.sys --output nvlddmkm.sys.patched --version v3
+   ```
+4. Sign the result with a self-signed code-signing certificate (kernel-mode EKU).
+5. Replace the file from WinPE (`deploy/apply-in-pe.bat`).
+6. Enable `testsigning` — self-signed kernel drivers are rejected otherwise (Code 52).
+
+Full steps: [`docs/INSTALL.md`](docs/INSTALL.md).
+
+## Known limitations
+
+- **`testsigning` watermark** on the desktop — unavoidable for self-signed kernel drivers.
+- **~25% cold-boot failure rate remains** in v2 samples; v3 has too few samples yet.
+  Failures trace to `DPCD 0x160` writes that the sink does not acknowledge — a hardware
+  timing issue, not a software branch.
+- **Occasional flicker** (screen blanks < 1 s) on 4K152 12 bpc. NVIDIA has shipped
+  flicker regressions in 580.xx/581.xx and later branches; no official fix exists as of
+  621.47 (2026-12-01).
+- Offsets are **build-specific**. A different driver version needs re-analysis.
+
+## Feedback to NVIDIA
+
+A ready-to-post report is in [`docs/FEEDBACK-TO-NVIDIA.md`](docs/FEEDBACK-TO-NVIDIA.md).
+Post it to the GeForce driver feedback forum and/or open an issue at
+`NVIDIA/open-gpu-kernel-modules`.
+
+## License
+
+MIT — see [LICENSE](LICENSE). No NVIDIA code or binaries are distributed here.
