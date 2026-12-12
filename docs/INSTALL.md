@@ -2,115 +2,106 @@
 
 ## Prerequisites
 
-- Windows 11 x64, Secure Boot **disabled** (required for test signing)
-- The exact driver build: `nvlddmkm.sys` 32.0.16.1088, MD5 `412cb552e064341dc5f43b2772563b89`
-- A self-signed code-signing certificate with the **kernel-mode EKU**
+- Windows 11 x64
+- A matching driver build and its `nvlddmkm.sys`:
+  - 580.88 = `32.0.16.1088`, size 120,332,520, MD5 `412cb552e064341dc5f43b2772563b89`
+  - 577.00 = `32.0.15.7700`, size 111,672,040, MD5 `09697fb0771782e7eab71a05c460dc0a`
+- A self-signed code-signing certificate with the **Kernel Mode Code Signing** EKU
   (`1.3.6.1.4.1.311.61.1.1`)
-- `signtool.exe` (Windows SDK build tools)
+- `signtool.exe` (Windows SDK build tools), with `/ph` for kernel drivers
+- Secure Boot disabled **only** if you fall back to `testsigning` (see Step 4)
 
 ## Step 1 — locate the driver
 
 ```
-C:\Windows\System32\DriverStore\FileRepository\nvltsi.inf_amd64_<hash>\nvlddmkm.sys
+C:\Windows\System32\DriverStore\FileRepository\<package>\nvlddmkm.sys
 ```
 
-Copy it somewhere writable and verify:
-
-```
-certutil -hashfile nvlddmkm.sys MD5
-```
+580.88 lives under `nvltsi.inf_amd64_*`; 577.00 under `nvlti.inf_amd64_*`.
+Copy it to a writable directory and verify the MD5 against the table above.
 
 ## Step 2 — patch
 
 ```
-python tools\apply_patch.py --input nvlddmkm.sys --output nvlddmkm.sys.patched --version v3
-python tools\verify_patch.py --input nvlddmkm.sys.patched --version v3
+python tools\apply_patch.py --input nvlddmkm.sys --output nvlddmkm.sys.patched --version v1
+python tools\verify_patch.py --input nvlddmkm.sys.patched --version v1
 ```
+
+Pick the build with `--version` (`v1`/`v2`/`v3` for 580.88, `v1` for 577.00). The script
+refuses to patch if the input does not match the recorded build unless `--force` is given.
 
 ## Step 3 — sign
 
-Create a certificate (admin PowerShell):
-
 ```powershell
+# 1. create the certificate with the kernel-mode EKU
 $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=LocalDSCFix" `
   -KeyUsage DigitalSignature -KeyAlgorithm RSA -KeyLength 2048 -HashAlgorithm SHA256 `
   -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddYears(3) `
   -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3,1.3.6.1.4.1.311.61.1.1')
-$cert.Thumbprint
+
+# 2. export and trust it at machine level, both stores
 Export-Certificate -Cert $cert -FilePath LocalDSCFix.cer -Type CERT
-```
-
-Sign:
-
-```
-signtool sign /fd sha256 /s My /sha1 <thumbprint> nvlddmkm.sys.patched
-```
-
-Trust the certificate:
-
-```
 certutil -addstore -f Root LocalDSCFix.cer
 certutil -addstore -f TrustedPublisher LocalDSCFix.cer
+
+# 3. sign with page hashes
+signtool sign /fd sha256 /ph /s My /sha1 $cert.Thumbprint nvlddmkm.sys.patched
 ```
 
-## Step 4 — replace from WinPE
+With the certificate in **both** stores and the kernel EKU, KMCS accepts the driver
+directly — `testsigning` is **not** required. See
+[`DRIVER-SIGNING.md`](DRIVER-SIGNING.md) for the full explanation.
 
-Boot into WinPE (the driver file is locked while Windows is running):
+## Step 4 — replace the driver
 
-1. Mount the Windows volume (usually `C:` or `D:` in PE)
-2. Double-click `deploy\apply-in-pe.bat`
-3. Confirm the printed source MD5 matches the patched file
-4. Reboot normally
+The file is locked while Windows is running. Two options:
 
-## Step 5 — enable test signing
+**From Windows** (no PE needed):
 
-Self-signed kernel drivers are rejected without it (Code 52
-`CM_PROB_UNSIGNED_DRIVER`). `nointegritychecks` and
-`loadoptions DISABLE_INTEGRITY_CHECKS` were both tested and do **not** work on
-Windows 11 25H2.
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\replace-driver.ps1 `
+  -Source "<path>\nvlddmkm.sys.patched" -Apply
+```
+
+This stages a copy in `C:\Windows\Temp` and registers
+`MoveFileEx(REPLACE_EXISTING | DELAY_UNTIL_REBOOT)`. Reboot to apply.
+
+**From WinPE**:
+
+1. Boot WinPE, mount the Windows volume
+2. Run `deploy\apply-in-pe.bat`, confirm the printed source MD5
+3. Reboot normally
+
+## Step 5 — verify
+
+```
+powershell -ExecutionPolicy Bypass -File tools\force-mode.ps1 -List
+```
+
+The 4K row should list `50, 59, 60, 100, 120, 152` when the handshake succeeds.
+
+**A single boot showing 152 Hz is not proof of a fix.** Run several cold boots and use
+`tools/record-boot.ps1` to log each one.
+
+## Fallback — if Code 52 appears
+
+If the driver does not load (`CM_PROB_UNSIGNED_DRIVER`, Code 52), the certificate chain
+is not being accepted. Enable test signing:
 
 ```
 bcdedit /set testsigning on
 bcdedit /set nointegritychecks on
 ```
 
-Reboot. The desktop will show a "Test Mode" watermark — this is unavoidable.
+Reboot. The desktop will show a "Test Mode" watermark — this is unavoidable on this path.
 
-## Step 6 — verify
-
-```
-force-mode.ps1 -List
-```
-
-The 4K row should list `50, 59, 60, 100, 120, 152`.
-
-
-## Alternative: install 577.00 and skip patching entirely
-
-On the test machine, GeForce 577.00 (`32.0.15.7700`) exposes 4K 152 Hz natively.
-No patch, no `testsigning`, no watermark.
-
-1. Download `577.00-desktop-win10-win11-64bit-international-dch-whql.exe` from
-   `https://us.download.nvidia.com/Windows/577.00/`
-2. Extract with 7-Zip (it is a self-extracting archive)
-3. Install with `pnputil` (elevated):
-   ```
-   pnputil /add-driver "<extract>\Display.Driver\nvlti.inf" /install
-   ```
-   **Do not run the installer with `/clean`** — it removes the existing driver first and
-   can leave the machine with no display driver if the install then fails.
-4. Install the control panel appx if desired:
-   `Add-AppxPackage "<extract>\Display.Driver\NVCPL\*.appx"`
-5. Reboot.
-
-If 152 Hz is still hidden after this, apply the `32.0.15.7700` v1 patch set from
-`patches/patch-definitions.json` using `tools/apply_patch.py`, sign it, and replace
-`nvlddmkm.sys` (see the main flow above; `MoveFileEx` with `REPLACE_EXISTING` or WinPE
-both work).
+`nointegritychecks` and `loadoptions DISABLE_INTEGRITY_CHECKS` alone were both tested and
+do **not** bypass driver signature verification on Windows 11 25H2.
 
 ## Rollback
 
-Boot into PE and run `deploy\rollback.bat`, then:
+From WinPE run `deploy\rollback.bat`, or from Windows restore the original `.sys` with
+`tools\replace-driver.ps1`. Then:
 
 ```
 bcdedit /set testsigning off
@@ -119,5 +110,6 @@ bcdedit /set nointegritychecks off
 
 ## Notes
 
-- The patch is build-specific. Any driver update invalidates the offsets.
-- If Windows Update replaces the driver, repeat from step 4.
+- Patch offsets are build-specific. Any driver update invalidates them.
+- If Windows Update replaces the driver, repeat from Step 2.
+- 577.00 reproduces the cold-boot failure as well; there is no known immune version.

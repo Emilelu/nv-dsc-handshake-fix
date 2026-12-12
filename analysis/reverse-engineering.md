@@ -162,7 +162,7 @@ This is a separate symptom from the cold-boot handshake failure. Investigation l
 
 No periodic "link health poll" or "FEC error counter threshold" branch was found. The remaining plausible mechanism is the sink itself signalling an error (HPD short pulse or FEC/CRC error reported over AUX) in response to genuine bit errors at 4K152 12 bpc, where DSC compression is ~2.2:1 and the DP 1.4 HBR3 payload margin is thin.
 
-**Conclusion:** unlike the cold-boot issue, the flicker has no identifiable software branch to NOP. It is either a genuine signal-integrity problem (cable / connector / DSC margin) or an NVIDIA driver regression in the 580.xx–621.xx branches that NVIDIA has not fixed. Recommended mitigations: certified short DP cable, lower refresh rate, or driver downgrade to 577.00.
+**Conclusion:** unlike the cold-boot issue, the flicker has no identifiable software branch to NOP. It is either a genuine signal-integrity problem (cable / connector / DSC margin) or an NVIDIA driver regression in the 580.xx–621.xx branches that NVIDIA has not fixed. Recommended mitigations: certified short DP cable, lower refresh rate, or a driver version that happens to show less flicker (no version is known to be immune to the cold-boot bug).
 
 ## 577.00 build (32.0.15.7700) — function map
 
@@ -211,7 +211,8 @@ counterpart.
 
 ### Status
 
-- 577.00 stock exposes 4K 152 Hz natively on the test machine — no patch required.
-- The v1 patch set is available for cases where that is not true.
-- v2/v3-equivalent sites for 577 remain unmapped; needed only if v1 proves insufficient
-  in repeated cold-boot testing.
+- 577.00 reproduces the same cold-boot DSC failure. One boot of 577.00 stock showed
+  152 Hz; that is a single sample and says nothing about the next boot.
+- The v1 patch set exists for 577.00 but has only one cold-boot sample so far.
+- v2/v3-equivalent sites for 577 remain unmapped; they matter only if repeated testing
+  shows v1 is insufficient.

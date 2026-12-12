@@ -52,7 +52,7 @@ Windows 11 25H2 build 26200, Secure Boot disabled, HVCI disabled.
 | 580.88 + `bcdedit /set nointegritychecks on` | still Code 52 |
 | 580.88 + `bcdedit /set loadoptions DISABLE_INTEGRITY_CHECKS` | still Code 52 |
 | 580.88 + `bcdedit /set testsigning on` | **loads**, desktop shows "Test Mode" watermark |
-| 577.00 (32.0.15.7700) installed via `pnputil`, then `nvlddmkm.sys` replaced, `testsigning=off`, `nointegritychecks=off` | **loads, no watermark** |
+| 577.00 (32.0.15.7700) installed via `pnputil`, then `nvlddmkm.sys` replaced, `testsigning=off`, `nointegritychecks=off` | **loads, no watermark** (one observation; see README on why this is not a stability claim) |
 
 ## 4. Why a self-signed driver can load without testsigning
 
@@ -125,8 +125,9 @@ With that in place the driver loads with `testsigning=off` and `nointegritycheck
 
 ## 6. Practical recommendation
 
-- If the vendor driver already supports your mode (e.g. 577.00 for 4K 152 Hz), **do not
-  patch it at all** — no signing problem exists.
+- Signing and the DSC bug are independent problems. A driver version that exposes 152 Hz
+  on one boot is not immune — the same version can hide it on the next cold boot. Patch
+  only after measuring repeated boots, not after a single success.
 - If you must patch: install the complete original package first with `pnputil`, then
   replace only the `.sys`. This keeps the original catalog in place and — on this build —
   avoids the need for `testsigning`.

@@ -1,152 +1,134 @@
 # nv-dsc-handshake-fix
 
-Workaround for NVIDIA DisplayPort **DSC handshake failures on cold boot** — high refresh
-modes (4K 144/152 Hz) disappear from the mode list and the display falls back to 60 Hz
-until the cable is physically re-plugged.
+Workaround for NVIDIA DisplayPort **DSC handshake failure on cold boot**: the high
+refresh modes (4K 144/152 Hz) disappear from the mode list and the display falls back to
+60 Hz until the cable is physically re-plugged.
 
 This repository documents the reverse-engineered root cause and provides byte-level
-patches for `nvlddmkm.sys` (Windows kernel display driver).
+patches for `nvlddmkm.sys`, the Windows kernel display driver.
 
-> **Status: experimental.** Tested on one machine only:
-> Lenovo Legion R7000 2020 / GTX 1650 (TU117M) / HKC G28XR 4K 144 Hz,
-> driver `32.0.16.1088` (GeForce 580.88 branch), Windows 11 25H2 (26200).
+> **Status: experimental, single-machine testing.**
+> Lenovo Legion R7000 2020 / GTX 1650 (TU117M) / HKC G28XR 4K 144 Hz /
+> Windows 11 25H2 (26200).
+>
+> **NVIDIA has never fixed this bug.** It is present in the 580.xx branch and, as far as
+> testing here shows, in 577.00 as well. No driver version is known to be immune.
 
 ## The problem
 
-On this hardware, 3840x2160 @ 152 Hz 12 bpc RGB requires DSC compression of roughly
-2.2:1 (`pixel clock 1321.8 MHz`, just 8 MHz below the GTX 1600-series single-head
-limit of 1330 MHz). On a cold boot the driver often fails to negotiate DSC and simply
-never enumerates the high-refresh modes — only `50/59/60 Hz` remain available.
+On this hardware, 3840x2160 @ 152 Hz 12 bpc RGB requires DSC compression of roughly 2.2:1
+(pixel clock 1321.8 MHz, 8 MHz below the GTX 1600-series single-head limit of 1330 MHz).
+On a cold boot the driver frequently fails to negotiate DSC and never enumerates the
+high-refresh modes — only 50/59/60 Hz remain. Re-plugging the cable several times
+eventually works because a real HPD forces link training and DSC enable to run again.
 
-Re-plugging the cable several times eventually works, because a real HPD (hot-plug
-detect) forces the driver to redo link training and DSC enable.
+The failure is intermittent. A single boot that shows 152 Hz proves nothing about the
+next boot; only repeated cold boots give a meaningful success rate.
 
-## Root cause (reverse engineered)
+## Root cause
 
-`DisplayPort::ConnectorImpl::trainLinkOptimized` (`[0x462a1, 0x47869)` in this build)
-contains several early-out paths that skip link training while still reporting success:
+`DisplayPort::ConnectorImpl::trainLinkOptimized` contains early-out paths that skip link
+training while still returning success. When training is skipped,
+`bLinkTrainingStatus` stays false, `setDeviceDscState(dev, true)` is never reached, and
+`DPCD 0x160 (DSC_ENABLE)` is never written.
 
-| Site | Logic |
-|---|---|
-| `0x46E4A` | `jne` into the `Skipping redundant LT.` branch — returns `al = 1` without training |
-| `0x4757E` | `jne` over the `forceTrain` fallback when `[rbx+0x388] != 0` |
-| `0x46F0E` | `jne` straight to completion when `enableFlush()` reports success — no verification/retry |
+580.88 build (`32.0.16.1088`, `.text` VA `0x1000` raw `0x800`):
 
-Because `bLinkTrainingStatus` stays false, `setDeviceDscState(dev, true)` is skipped and
-`DPCD 0x160 (DSC_ENABLE)` is never written. The sink receives a DSC stream it cannot
-decode, or the high-refresh modes are never offered at all.
+| RVA | Instruction | Effect |
+|---|---|---|
+| `0x46E4A` | `jne` → `0x46E97` | enters `Skipping redundant LT.` which ends in `mov al,1` — success without training |
+| `0x4757E` | `jne` → `0x475F1` | skips the `forceTrain` fallback when `[rbx+0x388] != 0` |
+| `0x46F0E` | `jne` → `0x47072` | jumps straight to completion when `enableFlush()` reports success |
 
-This matches [NVIDIA/open-gpu-kernel-modules issue #1405](https://github.com/NVIDIA/open-gpu-kernel-modules/issues/1405)
-for the Linux driver, which describes the same `dpPreModeset()` / `trainLinkOptimized()`
-silent-failure mechanism.
+577.00 build (`32.0.15.7700`, `.text` VA `0x1000` raw `0x800`), function
+`[0x424A1, 0x43A01)`:
+
+| RVA | Instruction | Effect |
+|---|---|---|
+| `0x43025` | `jne` → `0x4308E` | first entry into the skip block (`test r13b,r13b`) |
+| `0x4303D` | `jne` → `0x4308E` | second entry (`test al,al`) |
+
+The skip block ends at `0x430C4 (mov al,1)` / `0x430C6 (jmp epilogue)`, structurally the
+same as 580.88's `0x4729D / 0x472B5`.
+
+This matches [NVIDIA/open-gpu-kernel-modules issue #1405](https://github.com/NVIDIA/open-gpu-kernel-modules/issues/1405),
+which describes the same silent-skip mechanism in the Linux driver.
 
 ## Patches
 
-See [`patches/patch-definitions.json`](patches/patch-definitions.json).
+Definitions are in [`patches/patch-definitions.json`](patches/patch-definitions.json).
+Offsets are build-specific; `tools/apply_patch.py` verifies MD5 and every original byte
+before writing.
 
-| Version | Changes | Measured cold-boot success |
+### 580.88 (`32.0.16.1088`)
+
+| Version | Sites patched | Cold-boot result observed |
 |---|---|---|
-| v1 | `0x46E4A` only | 0/2 (0%) |
-| v2 | `0x46E4A` + `0x4757E` | 6/8 (75%) |
-| **v3** | `0x46E4A` + `0x4757E` + `0x46F0E` | 1/1 (100%), 5 h stable |
+| v1 | `0x46E4A` | 0 / 2 boots showed 152 Hz |
+| v2 | `0x46E4A` + `0x4757E` | 6 / 8 boots |
+| v3 | v2 + `0x46F0E` | 1 / 1 boot, link held ~5 h |
+
+### 577.00 (`32.0.15.7700`)
+
+| Version | Sites patched | Cold-boot result observed |
+|---|---|---|
+| v1 | `0x43025` + `0x4303D` | 1 / 1 boot |
+
+**The 577 sample is a single boot. It does not establish that 577 + v1 is stable.**
+More cold boots are required before drawing any conclusion.
 
 ## Usage
 
-You must supply your own `nvlddmkm.sys` — this repository contains no NVIDIA binaries.
+This repository distributes no NVIDIA binaries. Supply your own `nvlddmkm.sys`.
 
-1. Locate your driver:
+1. Locate it under
    `C:\Windows\System32\DriverStore\FileRepository\<package>\nvlddmkm.sys`
-2. Verify its MD5 equals `412cb552e064341dc5f43b2772563b89` (build 32.0.16.1088).
-3. Apply a patch:
-
+2. Check its MD5 against the build entry in `patches/patch-definitions.json`
+   (`412cb552…` for 580.88, `09697fb0…` for 577.00)
+3. Patch:
    ```
-   python tools/apply_patch.py --input nvlddmkm.sys --output nvlddmkm.sys.patched --version v3
+   python tools/apply_patch.py --input nvlddmkm.sys --output nvlddmkm.sys.patched --version v1
+   python tools/verify_patch.py --input nvlddmkm.sys.patched --version v1
    ```
-4. Sign the result with a self-signed code-signing certificate (kernel-mode EKU).
-5. Replace the file from WinPE (`deploy/apply-in-pe.bat`).
-6. Enable `testsigning` — self-signed kernel drivers are rejected otherwise (Code 52).
+4. Sign it (see `docs/DRIVER-SIGNING.md` — with the certificate in Root and
+   TrustedPublisher, `testsigning` is not required)
+5. Replace the file: `tools/replace-driver.ps1` from Windows, or
+   `deploy/apply-in-pe.bat` from WinPE
+6. Reboot and record the result (`tools/record-boot.ps1`)
 
 Full steps: [`docs/INSTALL.md`](docs/INSTALL.md).
 
 ## Known limitations
 
-- **`testsigning` watermark** on the desktop — unavoidable for self-signed kernel drivers.
-- **~25% cold-boot failure rate remains** in v2 samples; v3 has too few samples yet.
-  Failures trace to `DPCD 0x160` writes that the sink does not acknowledge — a hardware
-  timing issue, not a software branch.
-- **Occasional flicker** (screen blanks < 1 s) on 4K152 12 bpc. NVIDIA has shipped
-  flicker regressions in 580.xx/581.xx and later branches; no official fix exists as of
-  621.47 (2026-12-01).
-- Offsets are **build-specific**. A different driver version needs re-analysis.
+- **The bug is not fully characterised.** The 580.88 v2/v3 samples still failed on some
+  cold boots (25% in v2). Those failures trace to `DPCD 0x160` writes the sink does not
+  acknowledge — a hardware timing condition, not a software branch.
+- **Whether 577.00 + v1 improves on stock 577.00 is unknown.** One boot is not evidence.
+- **Occasional flicker** (screen blanks under 1 s) at 4K152 12 bpc. Reported across
+  580.xx/581.xx/61x/62x branches; no fix exists as of 621.47 (2026-12-01).
+- **No version is known to be immune.** 577.00 reproduces the cold-boot failure too.
+- **Offsets are build-specific.** Any driver change requires re-analysis.
+- Driver-signature behaviour, Code 52 causes and the trust-store mechanism are documented
+  in [`docs/DRIVER-SIGNING.md`](docs/DRIVER-SIGNING.md).
 
 ## Feedback to NVIDIA
 
 A ready-to-post report is in [`docs/FEEDBACK-TO-NVIDIA.md`](docs/FEEDBACK-TO-NVIDIA.md).
 Post it to the GeForce driver feedback forum and/or open an issue at
-`NVIDIA/open-gpu-kernel-modules`.
-
-
-## Status as of 2026-12-13
-
-Two working configurations are documented here.
-
-### Recommended: 577.00, no patch needed
-
-On this hardware **GeForce 577.00 (`32.0.15.7700`, 2025-07-14) exposes 4K 152 Hz natively** —
-no patching, no `testsigning`, no watermark. It also does not show the intermittent
-flicker that 580.xx/581.xx/61x/62x branches exhibit.
-
-Install via the extracted package with `pnputil` (do **not** use the installer's `/clean`
-flag — it uninstalls the old driver first and can leave the machine with no display driver):
-
-```
-pnputil /add-driver "<extract>\Display.Driver\nvlti.inf" /install
-```
-
-`nvlti.inf` covers laptop GTX 1650 (Section159 = `PCI\VEN_10DE&DEV_1F99&SUBSYS_3A4317AA`).
-
-### Optional: 577.00 + v1 patch
-
-If a particular 577 installation still hides 152 Hz, `patches/patch-definitions.json`
-now contains a `32.0.15.7700` build with one patch set:
-
-| Name | RVA | File offset | Original → Patched |
-|---|---|---|---|
-| `skip_redundant_lt_r13` | `0x43025` | `0x42825` | `75 67` → `90 90` |
-| `skip_redundant_lt_al` | `0x4303D` | `0x4283D` | `75 4F` → `90 90` |
-
-Both guard the same skip block in `trainLinkOptimized` `[0x424a1, 0x43a01)`, which ends
-at `0x430C4 (mov al,1)` / `0x430C6 (jmp epilogue)`.
-
-### Why the 577 build can load a modified .sys without testsigning
-
-The driver package installed by `pnputil` keeps NVIDIA's original WHQL catalog
-(`nvlti.cat`). Windows validates the catalog **once, at install time**, then treats the
-package as signed on subsequent loads. Replacing only `nvlddmkm.sys` therefore does not
-trigger a re-check. This is incidental behaviour, not a supported path: reinstalling the
-package, a Windows Update driver refresh, or an integrity scan will surface Code 52 and
-require `testsigning` (with watermark).
-
-### 580.88 build (older work)
-
-Kept for reference: `patches/patch-definitions.json` `32.0.16.1088` contains v1/v2/v3.
-Measured cold-boot 152 Hz: v1 0/2, v2 6/8, v3 1/1. That build requires `testsigning`
-and shows the Test Mode watermark.
-
+`NVIDIA/open-gpu-kernel-modules`. Issue #1667 is one such report.
 
 ## Tooling
 
-`tools/` contains:
-
 | Script | Purpose |
 |---|---|
-| `apply_patch.py` / `verify_patch.py` | Byte-patch and verify `nvlddmkm.sys` |
-| `replace-driver.ps1` | Replace the driver from Windows (MoveFileEx REPLACE_EXISTING + DELAY_UNTIL_REBOOT); supports `-Clear` to withdraw |
-| `record-boot.ps1` | Logs driver version and whether 152 Hz is present on each boot |
-| `force-mode.ps1` | Lists modes, applies a target refresh rate, optional `-Watch` loop |
-| `deploy-driver.ps1` | Full deploy flow (certificate, testsigning, staged replace) — older path, superseded by `replace-driver.ps1` |
+| `tools/apply_patch.py` / `tools/verify_patch.py` | Byte-patch and verify `nvlddmkm.sys` |
+| `tools/replace-driver.ps1` | Replace the driver from Windows (`MoveFileEx` with `REPLACE_EXISTING` + `DELAY_UNTIL_REBOOT`); `-Clear` withdraws the pending entry |
+| `tools/record-boot.ps1` | Record driver version and whether 152 Hz is present, once per boot |
+| `tools/force-mode.ps1` | List modes, apply a target refresh rate, optional `-Watch` loop |
+| `tools/deploy-driver.ps1` | Full deploy flow (certificate, bcdedit, staged replace) — earlier path |
+| `deploy/apply-in-pe.bat` / `deploy/rollback.bat` | WinPE apply and rollback |
 
-Scripts contain example absolute paths for the test machine; adjust before use.
+Scripts contain example absolute paths from the test machine; adjust before use.
 
 ## License
 
