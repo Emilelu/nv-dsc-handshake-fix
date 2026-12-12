@@ -163,3 +163,55 @@ This is a separate symptom from the cold-boot handshake failure. Investigation l
 No periodic "link health poll" or "FEC error counter threshold" branch was found. The remaining plausible mechanism is the sink itself signalling an error (HPD short pulse or FEC/CRC error reported over AUX) in response to genuine bit errors at 4K152 12 bpc, where DSC compression is ~2.2:1 and the DP 1.4 HBR3 payload margin is thin.
 
 **Conclusion:** unlike the cold-boot issue, the flicker has no identifiable software branch to NOP. It is either a genuine signal-integrity problem (cable / connector / DSC margin) or an NVIDIA driver regression in the 580.xx–621.xx branches that NVIDIA has not fixed. Recommended mitigations: certified short DP cable, lower refresh rate, or driver downgrade to 577.00.
+
+## 577.00 build (32.0.15.7700) — function map
+
+Binary: 111,672,040 bytes, MD5 `09697fb0771782e7eab71a05c460dc0a`
+`.text`: VA `0x1000`, raw `0x800`
+
+The 577 build differs substantially from 580.88 in vtable offsets and control flow.
+`DisplayPort::ConnectorImpl::trainLinkOptimized` lives at **`[0x424A1, 0x43A01)`**
+(size 0x1560, vs 0x15C8 in 580.88).
+
+### Skip block
+
+```
+0x430A9  call 0x1400D6E20        ; log helper
+0x430AE  lea rax, [rip+0xDE0E13]
+0x430B5  mov [r14+0x40], rax
+0x430B9  mov [r14+0x48], rax
+0x430BD  mov [r14+0x80], rax
+0x430C4  mov al, 1               ; report success
+0x430C6  jmp 0x1400439F9         ; to epilogue
+```
+
+Same shape as 580.88's `0x4729D (mov al,1) / 0x472B5 (jmp 0x47861)`.
+
+### Two entries into the skip block
+
+```
+0x43022  test r13b, r13b
+0x43025  jne  0x4308E            ; entry 1  (bytes 75 67)
+...
+0x4303B  test al, al
+0x4303D  jne  0x4308E            ; entry 2  (bytes 75 4F)
+```
+
+These are the two RVA/file-offset pairs in the 577 v1 patch set:
+`0x43025` (`0x42825`) and `0x4303D` (`0x4283D`).
+
+### vtable offsets used inside trainLinkOptimized (577)
+
+`0x10`, `0x90`, `0x168`, `0x278`, `0x288`, `0x338`, `0x3C8`, `0x3D8`, `0x400`, `0x440`
+
+48 indirect calls in total. `0x3C8` appears 15 times, `0x3D8` 4 times. **`0x3F0` — the
+580.88 `enableFlush` slot — does not exist in this build.** Its functional equivalent has
+not yet been identified; the 580.88 v3 patch (`0x46F0E`) therefore has no direct 577
+counterpart.
+
+### Status
+
+- 577.00 stock exposes 4K 152 Hz natively on the test machine — no patch required.
+- The v1 patch set is available for cases where that is not true.
+- v2/v3-equivalent sites for 577 remain unmapped; needed only if v1 proves insufficient
+  in repeated cold-boot testing.

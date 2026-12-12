@@ -1,0 +1,68 @@
+param(
+    [string]$LogPath = 'C:\Users\Emilelu\Documents\deepseek-harness\default-workspace\boot-history.log',
+    [int]$WaitSec = 45
+)
+
+Start-Sleep -Seconds $WaitSec
+
+$fm = 'C:\Users\Emilelu\Documents\deepseek-harness\default-workspace\force-mode.ps1'
+
+$ts = Get-Date -Format 'yyyy-MM-dd HH:mm:ss'
+$boot = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime
+$uptime = [int]((Get-Date) - $boot).TotalSeconds
+
+$rates = 'n/a'
+$cur = 'n/a'
+$driverHash = 'n/a'
+try {
+    $out = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $fm -List 2>&1 | Out-String
+    $m = [regex]::Match($out, '3840x2160 Hz options:\s*([0-9,\s]+)')
+    if ($m.Success) { $rates = ($m.Groups[1].Value -replace '\s','') }
+    $c = [regex]::Match($out, 'current=([0-9x@/a-z]+)')
+    if ($c.Success) { $cur = $c.Groups[1].Value }
+} catch { }
+
+try {
+    $vc = Get-CimInstance Win32_VideoController | Where-Object { $_.Name -match 'NVIDIA' } | Select-Object -First 1
+    if ($vc) { $driverHash = 'VER_' + $vc.DriverVersion }
+} catch { }
+if ($driverHash -eq 'n/a') {
+    foreach ($cand in @(
+        'C:\Windows\System32\DriverStore\FileRepository\nvlti.inf_amd64_b0e356f93f34af8d\nvlddmkm.sys',
+        'C:\Windows\System32\DriverStore\FileRepository\nvltsi.inf_amd64_50df25cae2d5bc8c\nvlddmkm.sys'
+    )) {
+        try { $driverHash = (Get-FileHash $cand -Algorithm MD5 -ErrorAction Stop).Hash; break } catch { }
+    }
+}
+
+$has152 = if ($rates -match '(^|,)152(,|$)') { 'YES' } else { 'NO' }
+$line = "$ts | uptime=${uptime}s | current=$cur | 4K=[$rates] | 152=$has152 | drv=$driverHash"
+
+Add-Content -Path $LogPath -Value $line -Encoding UTF8
+
+# summary grouped by driver hash so v1/v2/stock are not mixed
+$all = Get-Content $LogPath -ErrorAction SilentlyContinue | Where-Object { $_ -match 'drv=' }
+$groups = @{}
+foreach ($line in $all) {
+    $mh = [regex]::Match($line, 'drv=([0-9A-F]+)')
+    if (-not $mh.Success) { continue }
+    $h = $mh.Groups[1].Value
+    if (-not $groups.ContainsKey($h)) { $groups[$h] = @{ yes = 0; no = 0 } }
+    if ($line -match '152=YES') { $groups[$h].yes++ } elseif ($line -match '152=NO') { $groups[$h].no++ }
+}
+$labels = @{
+    '412CB552E064341DC5F43B2772563B89' = 'stock'
+    '567EEE8F2B139735D8ADFA47A01AB6A9' = 'v1'
+    '0430C9941059A1DF6C07679E6D59392C' = 'v2'
+    'A519F91A4DA9ABF8C5F8794BB4300C4A' = 'v3'
+    'VER_32.0.15.7700' = '577+v1'
+}
+$sum = '  --- summary by driver ---'
+foreach ($h in $groups.Keys) {
+    $lab = if ($labels.ContainsKey($h)) { $labels[$h] } else { $h.Substring(0,8) }
+    $g = $groups[$h]
+    $tot = $g.yes + $g.no
+    $p = if ($tot -gt 0) { [math]::Round($g.yes * 100.0 / $tot, 1) } else { 0 }
+    $sum += "`n    $lab ($($h.Substring(0,8))) : $($g.yes)/$tot  ($p%)"
+}
+Add-Content -Path $LogPath -Value $sum -Encoding UTF8

@@ -133,6 +133,21 @@ Kept for reference: `patches/patch-definitions.json` `32.0.16.1088` contains v1/
 Measured cold-boot 152 Hz: v1 0/2, v2 6/8, v3 1/1. That build requires `testsigning`
 and shows the Test Mode watermark.
 
+
+## Tooling
+
+`tools/` contains:
+
+| Script | Purpose |
+|---|---|
+| `apply_patch.py` / `verify_patch.py` | Byte-patch and verify `nvlddmkm.sys` |
+| `replace-driver.ps1` | Replace the driver from Windows (MoveFileEx REPLACE_EXISTING + DELAY_UNTIL_REBOOT); supports `-Clear` to withdraw |
+| `record-boot.ps1` | Logs driver version and whether 152 Hz is present on each boot |
+| `force-mode.ps1` | Lists modes, applies a target refresh rate, optional `-Watch` loop |
+| `deploy-driver.ps1` | Full deploy flow (certificate, testsigning, staged replace) — older path, superseded by `replace-driver.ps1` |
+
+Scripts contain example absolute paths for the test machine; adjust before use.
+
 ## License
 
 MIT — see [LICENSE](LICENSE). No NVIDIA code or binaries are distributed here.
