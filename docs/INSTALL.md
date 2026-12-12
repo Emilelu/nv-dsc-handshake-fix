@@ -84,6 +84,30 @@ force-mode.ps1 -List
 
 The 4K row should list `50, 59, 60, 100, 120, 152`.
 
+
+## Alternative: install 577.00 and skip patching entirely
+
+On the test machine, GeForce 577.00 (`32.0.15.7700`) exposes 4K 152 Hz natively.
+No patch, no `testsigning`, no watermark.
+
+1. Download `577.00-desktop-win10-win11-64bit-international-dch-whql.exe` from
+   `https://us.download.nvidia.com/Windows/577.00/`
+2. Extract with 7-Zip (it is a self-extracting archive)
+3. Install with `pnputil` (elevated):
+   ```
+   pnputil /add-driver "<extract>\Display.Driver\nvlti.inf" /install
+   ```
+   **Do not run the installer with `/clean`** — it removes the existing driver first and
+   can leave the machine with no display driver if the install then fails.
+4. Install the control panel appx if desired:
+   `Add-AppxPackage "<extract>\Display.Driver\NVCPL\*.appx"`
+5. Reboot.
+
+If 152 Hz is still hidden after this, apply the `32.0.15.7700` v1 patch set from
+`patches/patch-definitions.json` using `tools/apply_patch.py`, sign it, and replace
+`nvlddmkm.sys` (see the main flow above; `MoveFileEx` with `REPLACE_EXISTING` or WinPE
+both work).
+
 ## Rollback
 
 Boot into PE and run `deploy\rollback.bat`, then:
