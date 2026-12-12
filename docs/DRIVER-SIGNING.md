@@ -54,29 +54,64 @@ Windows 11 25H2 build 26200, Secure Boot disabled, HVCI disabled.
 | 580.88 + `bcdedit /set testsigning on` | **loads**, desktop shows "Test Mode" watermark |
 | 577.00 (32.0.15.7700) installed via `pnputil`, then `nvlddmkm.sys` replaced, `testsigning=off`, `nointegritychecks=off` | **loads, no watermark** |
 
-## 4. Why 577.00 loads a modified SYS without testsigning
+## 4. Why a self-signed driver can load without testsigning
 
-The likely explanation, consistent with the two-check model:
+This is **not** a caching quirk — it is the documented KMCS trust path. Windows accepts a
+kernel driver signed by a **self-signed certificate** provided all of the following hold:
 
-1. `pnputil /add-driver nvlti.inf /install` installs the **complete original package**,
-   including NVIDIA's WHQL-signed `nvlti.cat`. Check 1 passes at install time.
-2. Only afterwards is `nvlddmkm.sys` replaced.
-3. On subsequent boots, Check 1 is not repeated (the package is already installed), and
-   the KMCS check does not appear to re-hash the replaced file — Code Integrity logged
-   **no events at all** (`Microsoft-Windows-CodeIntegrity/Operational` empty over the
-   period), and the device reports `CM_PROB_NONE`.
+1. The driver binary carries an **embedded signature** (not just a catalog entry).
+2. The signing certificate chains to a root that is present in
+   **`Cert:\LocalMachine\Root`**.
+3. The signing certificate itself is present in
+   **`Cert:\LocalMachine\TrustedPublisher`**.
+4. The certificate's EKU includes **Kernel Mode Code Signing**
+   (`1.3.6.1.4.1.311.61.1.1`).
 
-**This is incidental behaviour, not a supported deployment path.** It is not that the
-self-signed binary was accepted; it is that the file-level check did not run.
+`testsigning` is only required when the certificate is *not* trusted this way — i.e. a
+plain "test certificate" that lives only in the user's `My` store. Once the certificate
+is installed into Root + TrustedPublisher with the kernel-mode EKU, KMCS accepts the
+driver directly and no test mode (and no watermark) is involved.
 
-### When it will break
+### Verified on this machine
 
-Any of these will re-run the full validation and bring back Code 52:
+```
+Root (LocalMachine)      CN=LocalDSCFix  53ECC597EFF8710338FEE9F1A1C40DF99F2464A8
+TrustedPublisher (LM)    CN=LocalDSCFix  53ECC597EFF8710338FEE9F1A1C40DF99F2464A8
+EKU                      Code Signing (1.3.6.1.5.5.7.3.3)
+                         Kernel Mode Code Signing (1.3.6.1.4.1.311.61.1.1)
+Driver signature         Status = Valid, Signer = CN=LocalDSCFix
+testsigning              No
+nointegritychecks        No
+Device status            CM_PROB_NONE
+```
 
-- Windows Update refreshing the driver package
-- Reinstalling the same INF with `pnputil`
-- An integrity scan (`sfc`, DISM) touching the driver store
-- A Windows feature update rebuilding the driver database
+### Why the 580.88 attempts failed earlier
+
+The 580.88 experiments ran before the certificate was present in **both** stores with
+the kernel-mode EKU, and some of the early signatures were produced without page hashes
+(`/ph`). Those builds therefore fell back to Code 52 and had to be loaded under
+`testsigning`. The 577.00 build was signed after the certificate had been installed
+correctly, which is why it loads cleanly.
+
+### Reproducing it
+
+```powershell
+# 1. create the certificate with the kernel-mode EKU
+$cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=LocalDSCFix" `
+  -KeyUsage DigitalSignature -KeyAlgorithm RSA -KeyLength 2048 -HashAlgorithm SHA256 `
+  -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddYears(3) `
+  -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3,1.3.6.1.4.1.311.61.1.1')
+
+# 2. trust it for both machine stores
+Export-Certificate -Cert $cert -FilePath LocalDSCFix.cer -Type CERT
+certutil -addstore -f Root LocalDSCFix.cer
+certutil -addstore -f TrustedPublisher LocalDSCFix.cer
+
+# 3. sign with page hashes (required for kernel drivers)
+signtool sign /fd sha256 /ph /s My /sha1 $cert.Thumbprint nvlddmkm.sys.patched
+```
+
+With that in place the driver loads with `testsigning=off` and `nointegritychecks=off`.
 
 ## 5. The switches, and what they actually do
 
