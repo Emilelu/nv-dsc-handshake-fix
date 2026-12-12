@@ -72,6 +72,31 @@ This stages a copy in `C:\Windows\Temp` and registers
 2. Run `deploy\apply-in-pe.bat`, confirm the printed source MD5
 3. Reboot normally
 
+
+## Step 4b — restore NVIDIA HDMI/DP audio (if needed)
+
+Installing only `Display.Driver\nvlti.inf` leaves out the HDAudio component, and the
+display's audio output disappears. Install it from the same extracted package:
+
+```powershell
+pnputil /add-driver "<extract>\HDAudio\nvhda.inf" /install
+```
+
+If the device then shows up as `MEDIA` with no driver bound (check
+`Get-PnpDevice -Class AudioEndpoint`; `setupapi.dev.log` will say
+`No better matching drivers found`), force a re-enumeration:
+
+```powershell
+pnputil /remove-device "HDAUDIO\FUNC_01&VEN_10DE&DEV_0094&SUBSYS_10DE10FA&REV_1001\5&172E5473&0&0001"
+pnputil /scan-devices
+```
+
+The device should reappear as **NVIDIA High Definition Audio** with status OK, and the
+monitor's audio endpoint (e.g. `G28XR (NVIDIA High Definition Audio)`) becomes active.
+
+`pnputil /add-driver nvhda.inf /install` alone is not enough: Windows reports the package
+as "up-to-date" while the device remains unbound.
+
 ## Step 5 — verify
 
 ```
