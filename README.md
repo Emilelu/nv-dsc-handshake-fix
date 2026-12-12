@@ -85,6 +85,54 @@ A ready-to-post report is in [`docs/FEEDBACK-TO-NVIDIA.md`](docs/FEEDBACK-TO-NVI
 Post it to the GeForce driver feedback forum and/or open an issue at
 `NVIDIA/open-gpu-kernel-modules`.
 
+
+## Status as of 2026-12-13
+
+Two working configurations are documented here.
+
+### Recommended: 577.00, no patch needed
+
+On this hardware **GeForce 577.00 (`32.0.15.7700`, 2025-07-14) exposes 4K 152 Hz natively** —
+no patching, no `testsigning`, no watermark. It also does not show the intermittent
+flicker that 580.xx/581.xx/61x/62x branches exhibit.
+
+Install via the extracted package with `pnputil` (do **not** use the installer's `/clean`
+flag — it uninstalls the old driver first and can leave the machine with no display driver):
+
+```
+pnputil /add-driver "<extract>\Display.Driver\nvlti.inf" /install
+```
+
+`nvlti.inf` covers laptop GTX 1650 (Section159 = `PCI\VEN_10DE&DEV_1F99&SUBSYS_3A4317AA`).
+
+### Optional: 577.00 + v1 patch
+
+If a particular 577 installation still hides 152 Hz, `patches/patch-definitions.json`
+now contains a `32.0.15.7700` build with one patch set:
+
+| Name | RVA | File offset | Original → Patched |
+|---|---|---|---|
+| `skip_redundant_lt_r13` | `0x43025` | `0x42825` | `75 67` → `90 90` |
+| `skip_redundant_lt_al` | `0x4303D` | `0x4283D` | `75 4F` → `90 90` |
+
+Both guard the same skip block in `trainLinkOptimized` `[0x424a1, 0x43a01)`, which ends
+at `0x430C4 (mov al,1)` / `0x430C6 (jmp epilogue)`.
+
+### Why the 577 build can load a modified .sys without testsigning
+
+The driver package installed by `pnputil` keeps NVIDIA's original WHQL catalog
+(`nvlti.cat`). Windows validates the catalog **once, at install time**, then treats the
+package as signed on subsequent loads. Replacing only `nvlddmkm.sys` therefore does not
+trigger a re-check. This is incidental behaviour, not a supported path: reinstalling the
+package, a Windows Update driver refresh, or an integrity scan will surface Code 52 and
+require `testsigning` (with watermark).
+
+### 580.88 build (older work)
+
+Kept for reference: `patches/patch-definitions.json` `32.0.16.1088` contains v1/v2/v3.
+Measured cold-boot 152 Hz: v1 0/2, v2 6/8, v3 1/1. That build requires `testsigning`
+and shows the Test Mode watermark.
+
 ## License
 
 MIT — see [LICENSE](LICENSE). No NVIDIA code or binaries are distributed here.
