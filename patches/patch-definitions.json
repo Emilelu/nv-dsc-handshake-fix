@@ -6,7 +6,7 @@
     "md5": "412cb552e064341dc5f43b2772563b89",
     "sha256_prefix": "c28fd719733f0af2e56d48ef0ef1abe6"
   },
-  "note": "File offset = RVA - 0x1000 + 0x800 (.text section). Verify bytes before patching.",
+  "note": "File offset = RVA - 0x1000 + 0x800 (.text section). Verify bytes before patching. | 577.00 (32.0.15.7700) .text: VA=0x1000 raw=0x800. Skip block ends at 0x430C4 (mov al,1) / 0x430C6 (jmp to epilogue). No REPLACE-based pending rename worked for 580; use pnputil or MoveFileEx with REPLACE_EXISTING.",
   "versions": {
     "v1": [
       {
@@ -62,5 +62,91 @@
         "description": "jne rel32 -> nop x6: always run the verification/retry path after enableFlush"
       }
     ]
+  },
+  "builds": {
+    "32.0.16.1088": {
+      "driver_size": 120332520,
+      "driver_md5": "412cb552e064341dc5f43b2772563b89",
+      "versions": {
+        "v1": [
+          {
+            "name": "skip_redundant_lt",
+            "rva": "0x46E4A",
+            "file_offset": "0x4664A",
+            "original": "754B",
+            "patched": "9090",
+            "description": "jne -> nop: never take the 'Skipping redundant LT' early-out"
+          }
+        ],
+        "v2": [
+          {
+            "name": "skip_redundant_lt",
+            "rva": "0x46E4A",
+            "file_offset": "0x4664A",
+            "original": "754B",
+            "patched": "9090",
+            "description": "jne -> nop: never take the 'Skipping redundant LT' early-out"
+          },
+          {
+            "name": "force_train_gate",
+            "rva": "0x4757E",
+            "file_offset": "0x46D7E",
+            "original": "7571",
+            "patched": "9090",
+            "description": "jne -> nop: do not skip the forceTrain fallback when [rbx+0x388] != 0"
+          }
+        ],
+        "v3": [
+          {
+            "name": "skip_redundant_lt",
+            "rva": "0x46E4A",
+            "file_offset": "0x4664A",
+            "original": "754B",
+            "patched": "9090",
+            "description": "jne -> nop: never take the 'Skipping redundant LT' early-out"
+          },
+          {
+            "name": "force_train_gate",
+            "rva": "0x4757E",
+            "file_offset": "0x46D7E",
+            "original": "7571",
+            "patched": "9090",
+            "description": "jne -> nop: do not skip the forceTrain fallback"
+          },
+          {
+            "name": "enableflush_fastpath",
+            "rva": "0x46F0E",
+            "file_offset": "0x4670E",
+            "original": "0F855E010000",
+            "patched": "909090909090",
+            "description": "jne rel32 -> nop x6: always run the verification/retry path after enableFlush"
+          }
+        ]
+      }
+    },
+    "32.0.15.7700": {
+      "driver_size": 111672040,
+      "driver_md5": "09697fb0771782e7eab71a05c460dc0a",
+      "versions": {
+        "v1": [
+          {
+            "name": "skip_redundant_lt_r13",
+            "rva": "0x43025",
+            "file_offset": "0x42825",
+            "original": "7567",
+            "patched": "9090",
+            "description": "jne -> nop: do not take the skip path after test r13b,r13b"
+          },
+          {
+            "name": "skip_redundant_lt_al",
+            "rva": "0x4303D",
+            "file_offset": "0x4283D",
+            "original": "754F",
+            "patched": "9090",
+            "description": "jne -> nop: do not take the skip path after test al,al"
+          }
+        ]
+      }
+    }
   }
 }
