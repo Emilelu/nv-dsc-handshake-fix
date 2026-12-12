@@ -148,3 +148,18 @@ The remaining cold-boot failure rate (~25% in v2 samples) is an AUX transaction
 failure: the sink does not acknowledge the `DPCD 0x160` write while it is still
 powering up or before link training settles. This is a hardware timing condition.
 The driver reports it faithfully and gives up. There is no software branch to patch.
+
+## Follow-up: occasional flicker (screen blanks < 1 s)
+
+This is a separate symptom from the cold-boot handshake failure. Investigation log:
+
+| Candidate path | Function / range | Finding |
+|---|---|---|
+| HPD short-pulse handler | `ConnectorImpl::notifyShortPulse` `0x40FFC–0x419E2` | The only "re-analyse link" branch (`0x4122B`) is gated on `"Change in downstream sink count"` — MST/multi-sink only. A single-sink SST setup should not reach it. |
+| Post-LT adjustment | `postLTAdjustment` `0x42900–0x42EF4` | Called only from the inline block at `0x45F65`, guarded by a status flag; not periodic. |
+| FEC error count query | `_QueryFecErrorCount` `0x513B1` | Pure logging wrapper — prints `"Error querying FEC error count!"` and returns error code 2. No threshold logic. |
+| FEC transaction | `fecTransaction` `0x50F23` | Fills buffers with `0xBADF` sentinel values — error-injection / test path, not a periodic check. |
+
+No periodic "link health poll" or "FEC error counter threshold" branch was found. The remaining plausible mechanism is the sink itself signalling an error (HPD short pulse or FEC/CRC error reported over AUX) in response to genuine bit errors at 4K152 12 bpc, where DSC compression is ~2.2:1 and the DP 1.4 HBR3 payload margin is thin.
+
+**Conclusion:** unlike the cold-boot issue, the flicker has no identifiable software branch to NOP. It is either a genuine signal-integrity problem (cable / connector / DSC margin) or an NVIDIA driver regression in the 580.xx–621.xx branches that NVIDIA has not fixed. Recommended mitigations: certified short DP cable, lower refresh rate, or driver downgrade to 577.00.
