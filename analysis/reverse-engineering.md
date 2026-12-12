@@ -91,3 +91,60 @@ Grouping by `drv` separates stock / v1 / v2 / v3 samples. Success is defined as
 - CU official DSC support note: Turing (RTX 20 / GTX 16) supports DSC over DP 1.4;
   when the pixel rate exceeds the single-head limit the GPU may use two internal
   heads. GTX 1600-series single-head limit: 1330 MHz.
+
+## Exhaustive check: DPCD 0x160 (DSC_ENABLE)
+
+A full-binary scan for every instruction that loads the constant `0x160` into a
+register (`B8/B9/BA/BE/BF 60 01 00 00`) found exactly **one** site that performs a
+write to `DPCD 0x160`:
+
+```
+0x565FD   mov edx, 0x160            ; DSC_ENABLE
+0x56609   call [vtable+0x1b0]       ; AUX write
+0x5660F   test eax, eax
+0x56611   je  0x566A4               ; success
+0x56617   ... log ...
+0x56675   xor al, al                ; failure -> return false
+```
+
+The other hit at `0x51E81` is `getDscEnable` — a **read**, not a write:
+
+```
+0x51E81   mov edx, 0x160
+0x51E8D   call [vtable+0x1b0]       ; AUX read
+0x51E93   test eax, eax
+0x51E95   je  0x51EE3               ; success -> al = value & 1
+```
+
+`setDscEnable` (`0x564f0`) has exactly two direct callers, both inside
+`setDeviceDscState` (`0x44fb0`):
+
+```
+0x44FFF   call setDscEnable(1)      ; enable path - only taken when r8b != 0
+0x4515D   call setDscEnable(0)      ; disable path
+```
+
+All four direct call sites of `setDeviceDscState` pass `xor r8d, r8d`, i.e. the
+disable path. The enable path has no discoverable caller: it is absent from every
+`.rdata`/`.data` function-pointer table (searched for both 8-byte VA and 4-byte RVA
+forms), which means it is either dead code in this build or reached through a
+runtime-constructed dispatch structure that static analysis cannot resolve.
+
+## Why no retry can be injected
+
+`setDscEnable` frame: `sub rsp, 0xD0`, SEH cookie at `[rbp+0x2F]`, and the entire
+tail of the function (`0x566BF`–`0x568AD`) is version-string formatting
+(divide-by-10 via `0xCCCCCCCD` at `0x5670C`, `0x56722`, `0x567BC`, `0x567D2`).
+There is no code cave, no unused branch, and no room to add a loop without
+displacing existing code or corrupting the exception unwind data.
+
+`setDeviceDscState` receives `al = 0` from `setDscEnable` at `0x45004`, calls
+`0x140071B30` (a logging/assert helper that is a no-op in release builds), then
+returns false at `0x4500D`. No retry path exists above it either.
+
+## Conclusion
+
+The remaining cold-boot failure rate (~25% in v2 samples) is an AUX transaction
+failure: the sink does not acknowledge the `DPCD 0x160` write while it is still
+powering up or before link training settles. This is a hardware timing condition.
+The driver reports it faithfully and gives up. There is no software branch to patch.
