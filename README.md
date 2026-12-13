@@ -10,8 +10,15 @@ re-plugged or the monitor is power-cycled.
 
 ## TL;DR — what actually worked
 
-**Enabling G-Sync on the monitor made 4K 152 Hz 12 bpc RGB work on the stock
-577.00 driver — no patching, no `testsigning`, no watermark.**
+Two configurations produced working 4K 152 Hz 12 bpc RGB on the test machine:
+
+1. **G-Sync enabled on the monitor with the stock 577.00 driver** — no patching, no
+   `testsigning`, no watermark, but DSC modes can still occasionally disappear and
+   need a monitor power-cycle to come back.
+2. **v9 driver patch — code cave injection** — a 39-byte stub placed in unused
+   `.text` padding at `0x140CEEF83` retries `setDscEnable` once after a failure.
+   With v9, 152 Hz stays available without needing G-Sync. Requires `testsigning`
+   (self-signed file), so the desktop shows the Test Mode watermark.
 
 The G-Sync path in `nvlddmkm.sys` contains a VRR re-enablement retry chain
 (`DisplayPort::VrrEnablement`) that reconfigures the DP link on every short/long

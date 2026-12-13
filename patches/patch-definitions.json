@@ -395,9 +395,35 @@
             "patched": "909090909090",
             "description": "EvoMainLink2x::train fallback failure no longer aborts"
           }
+        ],
+        "v9": [
+          {
+            "name": "cave_call_site_nop",
+            "rva": "0x41206",
+            "file_offset": "0x40A06",
+            "original": "750C",
+            "patched": "9090",
+            "description": "NOP the success-branch after setDscEnable so control falls into the cave jump"
+          },
+          {
+            "name": "cave_call_site_jmp",
+            "rva": "0x41208",
+            "file_offset": "0x40A08",
+            "original": "E8638D0200",
+            "patched": "E976DDCA00",
+            "description": "redirect the failure handler into the code cave at 0x140CEEF83"
+          },
+          {
+            "name": "code_cave_retry",
+            "rva": "0xCEEF83",
+            "file_offset": "0xCEE783",
+            "original": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+            "patched": "84C0751E488BCEB201E87F0836FF84C07510E8D6AF37FF32C0E96E2435FF90909090E96A2235FF",
+            "description": "39-byte cave: test al -> on failure re-arm rcx/rsi + dl=1 and call setDscEnable once more; success jumps to 0x140041214, second failure takes the original path"
+          }
         ]
       },
-      "status": "ALL SETS INEFFECTIVE. v1-v5 tested: 152Hz remained black. v6 additionally breaks 152Hz entirely (10/10 cycles black). Do not apply. Use the G-Sync workaround described in docs/G-SYNC.md.",
+      "status": "v1-v6 ineffective (152Hz stayed black); v7/v8 actively break DSC mode enumeration. v9 (code-cave retry after setDscEnable failure) WORKS: 152Hz lights up on the test machine. Still requires testsigning because the file is self-signed.",
       "versions_order_note": "v1..v6 are retained for reference only; none should be applied."
     }
   }
