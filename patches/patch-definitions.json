@@ -145,6 +145,32 @@
             "patched": "9090",
             "description": "jne -> nop: do not take the skip path after test al,al"
           }
+        ],
+        "v2": [
+          {
+            "name": "skip_redundant_lt_r13",
+            "rva": "0x43025",
+            "file_offset": "0x42825",
+            "original": "7567",
+            "patched": "9090",
+            "description": "jne -> nop: skip block entry 1"
+          },
+          {
+            "name": "skip_redundant_lt_al",
+            "rva": "0x4303D",
+            "file_offset": "0x4283D",
+            "original": "754F",
+            "patched": "9090",
+            "description": "jne -> nop: skip block entry 2"
+          },
+          {
+            "name": "train_success_retry",
+            "rva": "0x431D0",
+            "file_offset": "0x429D0",
+            "original": "7545",
+            "patched": "9090",
+            "description": "jne -> nop: do not skip the retry/verification path when trainLink reports success"
+          }
         ]
       }
     }
