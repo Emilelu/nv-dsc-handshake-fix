@@ -121,7 +121,9 @@ static patches could never reproduce it. Full write-up: [`docs/G-SYNC.md`](docs/
 - **Occasional flicker** at 4K152 12 bpc remains possible (VRR reduces but does not
   eliminate DSC bit errors).
 - Offsets are build-specific; any driver change requires re-analysis.
-- Signature mechanics: [`docs/DRIVER-SIGNING.md`](docs/DRIVER-SIGNING.md).
+- **Current signing state: stock WHQL driver, `testsigning = No`, `nointegritychecks = No`,**
+  no watermark. Signature mechanics (for the patch route only):
+  [`docs/DRIVER-SIGNING.md`](docs/DRIVER-SIGNING.md).
 
 ## Feedback to NVIDIA
 

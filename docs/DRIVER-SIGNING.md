@@ -1,5 +1,12 @@
 # Driver signing: what we learned the hard way
 
+> **Current status (2026-12-14): the working configuration uses the stock,
+> WHQL-signed 577.00 driver plus G-Sync — no driver patching, no `testsigning`,
+> no watermark.** Everything below is reference material for the *patch* route
+> (which is not recommended for 577.00; see README). The machine is currently on
+> `testsigning = No`, `nointegritychecks = No`, with a `Valid` Microsoft WHQL
+> signature on `nvlddmkm.sys`.
+
 This document records the signature-related facts and experiments behind this repo.
 Everything below was either observed on the test machine or taken from the references at
 the bottom.
