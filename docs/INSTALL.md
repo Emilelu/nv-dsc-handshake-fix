@@ -1,5 +1,29 @@
 # Installation
 
+
+## Recommended first: G-Sync workaround (no patch, no testsigning)
+
+On the test machine this is the only configuration that produced working
+4K 152 Hz 12 bpc RGB on 577.00:
+
+1. **NVIDIA Control Panel → Display → Set up G-SYNC**
+   Select the G28XR and enable **G-SYNC, G-SYNC Compatible**. Apply.
+2. Set the mode: 3840×2160, **152 Hz**, **12 bpc**, RGB.
+3. Install the persistence helper:
+
+   ```
+   powershell -ExecutionPolicy Bypass -File tools\persist-152.ps1 -Install
+   ```
+
+   It runs at every logon, checks the DRS database against
+   `D:\NV-DSC-Fix\drs-backup\`, and switches the external display back to 152 Hz
+   if needed. Log: `persist-152.log`.
+
+**Why it works:** see [`G-SYNC.md`](G-SYNC.md) — the VRR layer contains the retry
+loop that the DSC path lacks.
+
+**Only if G-Sync is not available** should you consider the driver patch flow below.
+
 ## Prerequisites
 
 - Windows 11 x64

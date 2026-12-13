@@ -396,7 +396,9 @@
             "description": "EvoMainLink2x::train fallback failure no longer aborts"
           }
         ]
-      }
+      },
+      "status": "ALL SETS INEFFECTIVE. v1-v5 tested: 152Hz remained black. v6 additionally breaks 152Hz entirely (10/10 cycles black). Do not apply. Use the G-Sync workaround described in docs/G-SYNC.md.",
+      "versions_order_note": "v1..v6 are retained for reference only; none should be applied."
     }
   }
 }

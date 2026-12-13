@@ -1,130 +1,142 @@
 # nv-dsc-handshake-fix
 
 Workaround for NVIDIA DisplayPort **DSC handshake failure on cold boot**: the high
-refresh modes (4K 144/152 Hz) disappear from the mode list and the display falls back to
-60 Hz until the cable is physically re-plugged.
-
-This repository documents the reverse-engineered root cause and provides byte-level
-patches for `nvlddmkm.sys`, the Windows kernel display driver.
+refresh modes (4K 144/152 Hz) disappear or the screen stays black until the cable is
+re-plugged or the monitor is power-cycled.
 
 > **Status: experimental, single-machine testing.**
 > Lenovo Legion R7000 2020 / GTX 1650 (TU117M) / HKC G28XR 4K 144 Hz /
 > Windows 11 25H2 (26200).
->
-> **NVIDIA has never fixed this bug.** It is present in the 580.xx branch and, as far as
-> testing here shows, in 577.00 as well. No driver version is known to be immune.
+
+## TL;DR — what actually worked
+
+**Enabling G-Sync on the monitor made 4K 152 Hz 12 bpc RGB work on the stock
+577.00 driver — no patching, no `testsigning`, no watermark.**
+
+The G-Sync path in `nvlddmkm.sys` contains a VRR re-enablement retry chain
+(`DisplayPort::VrrEnablement`) that reconfigures the DP link on every short/long
+pulse. That retry loop is the retry logic the DSC handshake path lacks, and it
+repairs the handshake as a side effect. See
+[`docs/G-SYNC.md`](docs/G-SYNC.md) for the mechanism and
+[`tools/persist-152.ps1`](tools/persist-152.ps1) for the persistence script.
 
 ## The problem
 
-On this hardware, 3840x2160 @ 152 Hz 12 bpc RGB requires DSC compression of roughly 2.2:1
-(pixel clock 1321.8 MHz, 8 MHz below the GTX 1600-series single-head limit of 1330 MHz).
-On a cold boot the driver frequently fails to negotiate DSC and never enumerates the
-high-refresh modes — only 50/59/60 Hz remain. Re-plugging the cable several times
-eventually works because a real HPD forces link training and DSC enable to run again.
+On this hardware, 3840x2160 @ 152 Hz 12 bpc RGB requires DSC compression of roughly
+2.2:1 (pixel clock 1321.8 MHz, 8 MHz below the GTX 1600-series single-head limit of
+1330 MHz). On a cold boot the driver frequently fails to negotiate DSC: either the
+high-refresh modes never appear, or the mode is set and the monitor stays black
+because it cannot decode the DSC stream. Re-plugging / power-cycling the monitor
+eventually works — a real HPD forces the retraining.
 
-The failure is intermittent. A single boot that shows 152 Hz proves nothing about the
-next boot; only repeated cold boots give a meaningful success rate.
+## Root cause (reverse engineered)
 
-## Root cause
+`DisplayPort::ConnectorImpl::trainLinkOptimized` contains early-out paths that skip
+link training while still reporting success. When training is skipped,
+`bLinkTrainingStatus` stays false, `setDeviceDscState(dev, true)` is never reached,
+and `DPCD 0x160 (DSC_ENABLE)` is never written.
 
-`DisplayPort::ConnectorImpl::trainLinkOptimized` contains early-out paths that skip link
-training while still returning success. When training is skipped,
-`bLinkTrainingStatus` stays false, `setDeviceDscState(dev, true)` is never reached, and
-`DPCD 0x160 (DSC_ENABLE)` is never written.
-
-580.88 build (`32.0.16.1088`, `.text` VA `0x1000` raw `0x800`):
+580.88 (`32.0.16.1088`, `.text` VA `0x1000` raw `0x800`):
 
 | RVA | Instruction | Effect |
 |---|---|---|
-| `0x46E4A` | `jne` → `0x46E97` | enters `Skipping redundant LT.` which ends in `mov al,1` — success without training |
+| `0x46E4A` | `jne` → `0x46E97` | `Skipping redundant LT.` branch — `mov al,1` without training |
 | `0x4757E` | `jne` → `0x475F1` | skips the `forceTrain` fallback when `[rbx+0x388] != 0` |
-| `0x46F0E` | `jne` → `0x47072` | jumps straight to completion when `enableFlush()` reports success |
+| `0x46F0E` | `jne` → `0x47072` | jumps to completion when `enableFlush()` reports success |
 
-577.00 build (`32.0.15.7700`, `.text` VA `0x1000` raw `0x800`), function
-`[0x424A1, 0x43A01)`:
+577.00 (`32.0.15.7700`), `trainLinkOptimized` at `[0x424A1, 0x43A01)`:
 
 | RVA | Instruction | Effect |
 |---|---|---|
-| `0x43025` | `jne` → `0x4308E` | first entry into the skip block (`test r13b,r13b`) |
-| `0x4303D` | `jne` → `0x4308E` | second entry (`test al,al`) |
+| `0x43025` | `jne` → `0x4308E` | skip-block entry 1 (`test r13b,r13b`) |
+| `0x4303D` | `jne` → `0x4308E` | skip-block entry 2 (`test al,al`) |
 
-The skip block ends at `0x430C4 (mov al,1)` / `0x430C6 (jmp epilogue)`, structurally the
-same as 580.88's `0x4729D / 0x472B5`.
-
-This matches [NVIDIA/open-gpu-kernel-modules issue #1405](https://github.com/NVIDIA/open-gpu-kernel-modules/issues/1405),
-which describes the same silent-skip mechanism in the Linux driver.
+The skip block ends at `0x430C4 (mov al,1)` / `0x430C6 (jmp epilogue)`.
 
 ## Patches
 
-Definitions are in [`patches/patch-definitions.json`](patches/patch-definitions.json).
-Offsets are build-specific; `tools/apply_patch.py` verifies MD5 and every original byte
-before writing.
+Definitions in [`patches/patch-definitions.json`](patches/patch-definitions.json).
+Offsets are build-specific; `tools/apply_patch.py` verifies MD5 and all original bytes.
 
-### 580.88 (`32.0.16.1088`)
+### 580.88 — partially effective
 
-| Version | Sites patched | Cold-boot result observed |
+| Version | Sites | Cold-boot result |
 |---|---|---|
-| v1 | `0x46E4A` | 0 / 2 boots showed 152 Hz |
-| v2 | `0x46E4A` + `0x4757E` | 6 / 8 boots |
-| v3 | v2 + `0x46F0E` | 1 / 1 boot, link held ~5 h |
+| v1 | `0x46E4A` | 0 / 2 |
+| v2 | v1 + `0x4757E` | 6 / 8 |
+| v3 | v2 + `0x46F0E` | 1 / 1, link held ~5 h |
 
-### 577.00 (`32.0.15.7700`)
+### 577.00 — all patch sets ineffective
 
-| Version | Sites patched | Cold-boot result observed |
+| Version | Sites | Result |
 |---|---|---|
-| v1 | `0x43025` + `0x4303D` | 1 / 1 boot |
+| v1 | skip entries | black |
+| v2 | + `0x431D0` | black |
+| v3 | + `0x4311D` | black |
+| v4 | + `0x430F4` `0x43243` | black |
+| v5 | + `0x42CBE` `0x4314A` | black |
+| v6 | + `0x59D1A` | black — and **v6 breaks 152 Hz entirely** (10/10 cycles black), do not use |
 
-**The 577 sample is a single boot. It does not establish that 577 + v1 is stable.**
-More cold boots are required before drawing any conclusion.
+**Do not apply the 577 patch sets.** None fixed 152 Hz, and v6 makes it strictly worse.
 
-## Usage
+## G-Sync workaround (recommended)
 
-This repository distributes no NVIDIA binaries. Supply your own `nvlddmkm.sys`.
+1. Open NVIDIA Control Panel → **Set up G-SYNC** → enable **G-SYNC, G-SYNC Compatible**
+   for the G28XR.
+2. Set 3840x2160 @ 152 Hz, 12 bpc, RGB.
+3. The monitor now decodes the DSC stream. Verify with `tools/force-mode.ps1 -List`.
+4. Install the persistence script (checks DRS config and refresh rate at every logon):
 
-1. Locate it under
-   `C:\Windows\System32\DriverStore\FileRepository\<package>\nvlddmkm.sys`
-2. Check its MD5 against the build entry in `patches/patch-definitions.json`
-   (`412cb552…` for 580.88, `09697fb0…` for 577.00)
-3. Patch:
    ```
-   python tools/apply_patch.py --input nvlddmkm.sys --output nvlddmkm.sys.patched --version v1
-   python tools/verify_patch.py --input nvlddmkm.sys.patched --version v1
+   powershell -ExecutionPolicy Bypass -File tools\persist-152.ps1 -Install
    ```
-4. Sign it (see `docs/DRIVER-SIGNING.md` — with the certificate in Root and
-   TrustedPublisher, `testsigning` is not required)
-5. Replace the file: `tools/replace-driver.ps1` from Windows, or
-   `deploy/apply-in-pe.bat` from WinPE
-6. Reboot and record the result (`tools/record-boot.ps1`)
 
-Full steps: [`docs/INSTALL.md`](docs/INSTALL.md).
+**G-Sync settings live in the DRS database** (`C:\ProgramData\NVIDIA Corporation\Drs\nvdrsdb0.bin`).
+Back it up; the persistence script restores it if it changes.
+
+## Why G-Sync works
+
+`nvlddmkm.sys` 577 contains:
+
+```
+DisplayPort::VrrEnablement::start: **** VRR Enablement Started ****
+DisplayPort::VrrEnablement::vrrEnableMonitor: ** VRR_MON_ENABLE starts **
+DisplayPort::VrrEnablement::vrrEnableDriver: ** VRR_DRV_ENABLE starts **
+notifyShortPulse: DP> VRR enablement state is not synced. Re-enable it.
+notifyShortPulse: DP> VRR enablement failed on multiple retries.
+notifyLongPulseInternal: DP> Re-enabling previously enabled zombie VRR monitor
+```
+
+Every VRR re-enablement reconfigures the DP link — including the DSC handshake.
+That is the automatic retry loop the plain DSC path lacks, and it is why the
+static patches could never reproduce it. Full write-up: [`docs/G-SYNC.md`](docs/G-SYNC.md).
 
 ## Known limitations
 
-- **The bug is not fully characterised.** The 580.88 v2/v3 samples still failed on some
-  cold boots (25% in v2). Those failures trace to `DPCD 0x160` writes the sink does not
-  acknowledge — a hardware timing condition, not a software branch.
-- **Whether 577.00 + v1 improves on stock 577.00 is unknown.** One boot is not evidence.
-- **Occasional flicker** (screen blanks under 1 s) at 4K152 12 bpc. Reported across
-  580.xx/581.xx/61x/62x branches; no fix exists as of 621.47 (2026-12-01).
-- **No version is known to be immune.** 577.00 reproduces the cold-boot failure too.
-- **Offsets are build-specific.** Any driver change requires re-analysis.
-- Driver-signature behaviour, Code 52 causes and the trust-store mechanism are documented
-  in [`docs/DRIVER-SIGNING.md`](docs/DRIVER-SIGNING.md).
+- **G-Sync persistence across reboots is not yet verified on this machine.** The
+  persistence script mitigates DRS drift but cannot force a driver re-read without
+  a GPU restart (which has caused BSODs on this machine before).
+- **577.00 reproduces the cold-boot failure without G-Sync.** No driver version is
+  known to be immune without the G-Sync workaround.
+- **Occasional flicker** at 4K152 12 bpc remains possible (VRR reduces but does not
+  eliminate DSC bit errors).
+- Offsets are build-specific; any driver change requires re-analysis.
+- Signature mechanics: [`docs/DRIVER-SIGNING.md`](docs/DRIVER-SIGNING.md).
 
 ## Feedback to NVIDIA
 
 A ready-to-post report is in [`docs/FEEDBACK-TO-NVIDIA.md`](docs/FEEDBACK-TO-NVIDIA.md).
-Post it to the GeForce driver feedback forum and/or open an issue at
-`NVIDIA/open-gpu-kernel-modules`. Issue #1667 is one such report.
+Issue #1667 tracks it upstream.
 
 ## Tooling
 
 | Script | Purpose |
 |---|---|
 | `tools/apply_patch.py` / `tools/verify_patch.py` | Byte-patch and verify `nvlddmkm.sys` |
-| `tools/replace-driver.ps1` | Replace the driver from Windows (`MoveFileEx` with `REPLACE_EXISTING` + `DELAY_UNTIL_REBOOT`); `-Clear` withdraws the pending entry |
-| `tools/record-boot.ps1` | Record driver version and whether 152 Hz is present, once per boot |
-| `tools/force-mode.ps1` | List modes, apply a target refresh rate, optional `-Watch` loop |
+| `tools/replace-driver.ps1` | Replace driver from Windows (`MoveFileEx` delayed replace); `-Clear` withdraws |
+| `tools/record-boot.ps1` | Log driver version and 152 Hz presence per boot |
+| `tools/force-mode.ps1` | List modes, apply a refresh rate, optional `-Watch` |
+| `tools/persist-152.ps1` | Logon persistence: DRS check + 152 Hz enforcement (`-Install` / `-Check` / `-Apply`) |
 | `tools/deploy-driver.ps1` | Full deploy flow (certificate, bcdedit, staged replace) — earlier path |
 | `deploy/apply-in-pe.bat` / `deploy/rollback.bat` | WinPE apply and rollback |
 

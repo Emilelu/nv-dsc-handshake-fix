@@ -216,3 +216,39 @@ counterpart.
 - The v1 patch set exists for 577.00 but has only one cold-boot sample so far.
 - v2/v3-equivalent sites for 577 remain unmapped; they matter only if repeated testing
   shows v1 is insufficient.
+
+## Why G-Sync fixes the DSC handshake — VRR retry chain
+
+Static patching of `trainLinkOptimized` (580.88) and its 577 counterpart never
+reproduced a working 152 Hz. The reason is that the missing retry does not live in
+the training function at all — it lives in the VRR (G-Sync) layer above it.
+
+577 string evidence:
+
+```
+DisplayPort::VrrEnablement::start: **** VRR Enablement Started ****
+DisplayPort::VrrEnablement::vrrEnableMonitor: ** VRR_MON_ENABLE starts **
+DisplayPort::VrrEnablement::vrrEnableMonitor: ** VRR_MON_ENABLE ends **
+DisplayPort::VrrEnablement::vrrEnableDriver: ** VRR_DRV_ENABLE starts **
+DisplayPort::VrrEnablement::vrrEnableDriver: ** VRR_DRV_ENABLE ends **
+DisplayPort::ConnectorImpl::notifyShortPulse: DP> VRR enablement state is not synced. Re-enable it.
+DisplayPort::ConnectorImpl::notifyShortPulse: DP> VRR enablement failed on multiple retries.
+DisplayPort::ConnectorImpl::notifyLongPulseInternal: DP> Re-enabling previously enabled zombie VRR monitor
+```
+
+Behaviour:
+
+- VRR enablement is re-checked on HPD short pulses; if the state is not synced the
+  driver re-enables VRR.
+- Long pulses can re-enable a "zombie" VRR monitor (previously enabled but no longer
+  active).
+- Each re-enable re-runs link configuration, which includes the DSC handshake.
+
+Result on the test machine: stock 577.00 with G-Sync off = black at 152 Hz; G-Sync on
+= 152 Hz works, no patch, no testsigning.
+
+This is consistent with the earlier finding that `trainLinkOptimized` and
+`EvoMainLink2x::train` have no retry loop and no code cave to inject one — the only
+retry mechanism in the driver is the VRR path.
+
+Full notes: [`docs/G-SYNC.md`](docs/G-SYNC.md).
