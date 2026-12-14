@@ -421,9 +421,27 @@
             "patched": "84C0751E488BCEB201E87F0836FF84C07510E8D6AF37FF32C0E96E2435FF90909090E96A2235FF",
             "description": "39-byte cave: test al -> on failure re-arm rcx/rsi + dl=1 and call setDscEnable once more; success jumps to 0x140041214, second failure takes the original path"
           }
+        ],
+        "v10": [
+          {
+            "name": "cave_call_site_jmp",
+            "rva": "0x41208",
+            "file_offset": "0x40A08",
+            "original": "E8638D0200",
+            "patched": "E976DDCA00",
+            "description": "redirect the setDscEnable failure handler into the code cave"
+          },
+          {
+            "name": "code_cave_retry8",
+            "rva": "0xCEEF83",
+            "file_offset": "0xCEE783",
+            "original": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+            "patched": "57BF08000000B9E8030000FF1574401100488BCEB201E8720836FF84C0750CFFCF75E332C05FE9612435FF5FE9602235FF",
+            "description": "49-byte cave: push rdi; mov edi,8; loop { KeStallExecutionProcessor(1000us); rcx=rsi; dl=1; call setDscEnable; test al,al; jnz success; dec edi; jnz loop } xor al,al; pop rdi; jmp 0x14004140F (fail). success: pop rdi; jmp 0x140041214"
+          }
         ]
       },
-      "status": "v1-v6 ineffective (152Hz stayed black); v7/v8 actively break DSC mode enumeration. v9 (code-cave retry after setDscEnable failure) WORKS: 152Hz lights up on the test machine. Still requires testsigning because the file is self-signed.",
+      "status": "v1-v6 ineffective; v7/v8 break DSC enumeration. v9 (single retry, no delay) insufficient — 152Hz still needed many manual switches. v10 (8 retries with 1ms KeStallExecutionProcessor delay) WORKS: 152Hz stable across repeated switches. Requires testsigning because the file is self-signed.",
       "versions_order_note": "v1..v6 are retained for reference only; none should be applied."
     }
   }

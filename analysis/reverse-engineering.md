@@ -252,3 +252,58 @@ This is consistent with the earlier finding that `trainLinkOptimized` and
 retry mechanism in the driver is the VRR path.
 
 Full notes: [`docs/G-SYNC.md`](docs/G-SYNC.md).
+
+## The working fix: code cave with delayed retry (v10)
+
+### Why the earlier patch line failed
+
+Every earlier attempt either modified existing branches (v1–v8) or injected a
+**single, immediate** retry (v9). Two facts were established the hard way:
+
+| Attempt | Outcome | Lesson |
+|---|---|---|
+| v7 / v8 — raise VRR retry count, ignore VRR error codes | DSC mode enumeration collapsed (only 50/59/60 left) | Forcing success on a link that is not ready is worse than failing |
+| v9 — one retry, no delay | 152 Hz appeared but only after many manual switches | One retry is not enough, and back-to-back AUX writes arrive before the sink is ready |
+
+### What v10 does
+
+`setDscEnable` (`0x4F810`) is called from two places in `setDeviceDscState`
+(`0x411FF`, `0x4135D`). Both check the return value and, on failure, take the
+original abort path. The injection redirects the **first** failure handler into a
+49-byte stub placed in unused `int3` padding:
+
+```
+0x140CEEF83  push rdi
+0x140CEEF84  mov  edi, 8                 ; 8 attempts
+0x140CEEF89  mov  ecx, 1000              ; 1000 us = 1 ms
+0x140CEEF8E  call [0x140E03008]          ; KeStallExecutionProcessor
+0x140CEEF94  mov  rcx, rsi               ; restore device pointer
+0x140CEEF97  mov  dl, 1                  ; enable
+0x140CEEF99  call 0x14004F810            ; setDscEnable
+0x140CEEF9E  test al, al
+0x140CEEFA0  jne  0x140CEEFAE            ; success
+0x140CEEFA2  dec  edi
+0x140CEEFA4  jne  0x140CEEF89            ; retry loop
+0x140CEEFA6  xor  al, al
+0x140CEEFA8  pop  rdi
+0x140CEEFA9  jmp  0x14004140F            ; original failure path
+0x140CEEFAE  pop  rdi
+0x140CEEFAF  jmp  0x140041214            ; original success path
+```
+
+Call-site change (`0x41208`): `call 0x140069F70` → `jmp 0x140CEEF83`.
+The `jne` at `0x41206` is left intact, so a first-attempt success never enters the cave.
+
+### Why the delay matters
+
+`KeStallExecutionProcessor` is a HAL routine that busy-waits at any IRQL, so it is safe
+here. 1 ms between AUX writes gives the sink time to settle after a failed
+`DPCD 0x160` transaction. Without it, all retries land in the same failing window.
+
+### Constraints
+
+- The cave must fit in the `int3` padding. Available runs in this build:
+  `0x140CEEDCE` (50 B), `0x140CEEF07` (57 B), `0x140CEEF83` (61 B), `0x140CEEFE6` (26 B).
+  v10 uses 49 of the 61 bytes at `0x140CEEF83`.
+- `rdi` is pushed/popped; `rsi` is the device pointer and is restored before each call.
+- The file is self-signed → `testsigning` is required (Test Mode watermark).

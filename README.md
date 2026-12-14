@@ -10,15 +10,26 @@ re-plugged or the monitor is power-cycled.
 
 ## TL;DR — what actually worked
 
-Two configurations produced working 4K 152 Hz 12 bpc RGB on the test machine:
+**v10 driver patch — code cave with delayed retry.** A 49-byte stub written into unused
+`.text` padding at `0x140CEEF83` retries `setDscEnable` up to **8 times, 1 ms apart**
+(`KeStallExecutionProcessor`), then falls back to the original failure path. On the test
+machine 152 Hz is stable across repeated mode switches.
 
-1. **G-Sync enabled on the monitor with the stock 577.00 driver** — no patching, no
-   `testsigning`, no watermark, but DSC modes can still occasionally disappear and
-   need a monitor power-cycle to come back.
-2. **v9 driver patch — code cave injection** — a 39-byte stub placed in unused
-   `.text` padding at `0x140CEEF83` retries `setDscEnable` once after a failure.
-   With v9, 152 Hz stays available without needing G-Sync. Requires `testsigning`
-   (self-signed file), so the desktop shows the Test Mode watermark.
+Two details matter, and both were learned by failing:
+
+- **A single retry is not enough** (v9): the sink is not ready yet when the second AUX
+  write arrives.
+- **A delay between retries is essential**: v10 waits 1 ms before each attempt.
+- **Unbounded retries are actively harmful** (v7/v8): forcing success on a link that is
+  not ready destroys DSC mode enumeration entirely.
+
+Cost: the patched file is self-signed, so `testsigning` must be on and the desktop shows
+the Test Mode watermark.
+
+**Alternative without patching:** enabling **G-Sync** on the monitor with the stock
+577.00 driver also produces 152 Hz (no `testsigning`, no watermark), but DSC modes can
+still occasionally disappear and need a monitor power-cycle. See
+[`docs/G-SYNC.md`](docs/G-SYNC.md).
 
 The G-Sync path in `nvlddmkm.sys` contains a VRR re-enablement retry chain
 (`DisplayPort::VrrEnablement`) that reconfigures the DP link on every short/long
@@ -73,18 +84,22 @@ Offsets are build-specific; `tools/apply_patch.py` verifies MD5 and all original
 | v2 | v1 + `0x4757E` | 6 / 8 |
 | v3 | v2 + `0x46F0E` | 1 / 1, link held ~5 h |
 
-### 577.00 — all patch sets ineffective
+### 577.00 — retry-injection line
 
-| Version | Sites | Result |
+| Version | What it does | Result |
 |---|---|---|
-| v1 | skip entries | black |
-| v2 | + `0x431D0` | black |
-| v3 | + `0x4311D` | black |
+| v1 | skip-block entries | black |
+| v2 | + `0x431D0` train-success gate | black |
+| v3 | + `0x4311D` flush fast path | black |
 | v4 | + `0x430F4` `0x43243` | black |
 | v5 | + `0x42CBE` `0x4314A` | black |
-| v6 | + `0x59D1A` | black — and **v6 breaks 152 Hz entirely** (10/10 cycles black), do not use |
+| v6 | + `0x59D1A` EvoMainLink fallback | black, **and breaks 152 Hz entirely** |
+| v7 | VRR outer retry 3 → 30 | breaks DSC enumeration |
+| v8 | v7 + VRR error codes no longer abort | breaks DSC enumeration |
+| v9 | code cave, **one** retry of `setDscEnable`, no delay | 152 Hz lights up but still needs many manual switches |
+| **v10** | code cave, **8** retries of `setDscEnable`, 1 ms apart | **152 Hz stable across repeated switches** |
 
-**Do not apply the 577 patch sets.** None fixed 152 Hz, and v6 makes it strictly worse.
+**Use v10. Do not use v1–v8.**
 
 ## G-Sync workaround (recommended)
 
