@@ -34,6 +34,7 @@ param(
     [int]$Width      = 3840,
     [int]$Height     = 2160,
     [int]$TargetHz   = 0,
+    [int]$Bpp        = 0,
     [int]$Rounds     = 15,
     [int]$SettleMs   = 2000,
     [int]$WaitSec    = 0,
@@ -41,6 +42,7 @@ param(
     [string]$LogPath  = ''
 )
 
+$bppValue = if ($Bpp -gt 0) { $Bpp } else { 32 }
 $ErrorActionPreference = 'Stop'
 if (-not $LogPath) { $LogPath = Join-Path $PSScriptRoot 'force-mode.log' }
 
@@ -390,7 +392,7 @@ function Find-TargetDevice {
 function Invoke-SoftReplug([string]$dev, [int]$hz) {
     [void][Disp]::Apply($dev, 1024, 768, 60, 32, [Disp]::CDS_UPDATEREGISTRY)
     Start-Sleep -Milliseconds 700
-    $rc = [Disp]::Apply($dev, $Width, $Height, $hz, 32, [Disp]::CDS_UPDATEREGISTRY)
+    $rc = [Disp]::Apply($dev, $Width, $Height, $hz, $bppValue, [Disp]::CDS_UPDATEREGISTRY)
     Start-Sleep -Milliseconds $SettleMs
     $o = New-Object PSObject
     $o | Add-Member -MemberType NoteProperty -Name Rc -Value $rc
@@ -459,7 +461,7 @@ if ($Watch) {
         $state  = ([string]$nowHz) + '/' + ($hzNow -join ',')
 
         if (($hzNow -contains $TargetHz) -and ($nowHz -ne $TargetHz)) {
-            $rc = [Disp]::Apply($target, $Width, $Height, $TargetHz, 32, [Disp]::CDS_UPDATEREGISTRY)
+            $rc = [Disp]::Apply($target, $Width, $Height, $TargetHz, $bppValue, [Disp]::CDS_UPDATEREGISTRY)
             Start-Sleep -Milliseconds 1500
             $after = [Disp]::CurrentHz($target)
             if ($after -eq $TargetHz) {
@@ -580,7 +582,7 @@ while ($round -le $Rounds) {
     }
 
     # Target mode is enumerated: apply it directly.
-    $rc1 = [Disp]::Apply($target, $Width, $Height, $TargetHz, 32, [Disp]::CDS_UPDATEREGISTRY)
+    $rc1 = [Disp]::Apply($target, $Width, $Height, $TargetHz, $bppValue, [Disp]::CDS_UPDATEREGISTRY)
     Start-Sleep -Milliseconds $SettleMs
     Write-Log ('  round ' + $round + ' apply ' + $TargetHz + 'Hz rc=' + $rc1 + ' now=' + [Disp]::Current($target))
     if (([Disp]::CurrentHz($target)) -eq $TargetHz) {

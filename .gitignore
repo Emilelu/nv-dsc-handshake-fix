@@ -1,0 +1,7 @@
+# Large driver binaries and machine state are archived locally, not in git.
+binaries/
+drs-backup/
+*.sys
+*.sys.orig
+*.sys.v*
+*.cer

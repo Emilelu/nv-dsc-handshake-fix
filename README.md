@@ -146,3 +146,30 @@ Scripts contain absolute paths from the test machine; adjust before use.
 ## License
 
 MIT — see [LICENSE](LICENSE). No NVIDIA code or binaries are distributed here.
+
+## Local archive layout
+
+This checkout also carries the working binaries and machine state, kept out of git
+because of size:
+
+```
+binaries/
+  nvlddmkm.sys.610.88.orig       original 610.88, MD5 412cb552…
+  nvlddmkm.sys.610.88.v3         patched + signed, MD5 a519f91a…
+  LocalDSCFix.cer                the code-signing certificate
+  577-reference/
+    nvlddmkm.sys.577.00.orig     original 577.00, MD5 09697fb0…
+drs-backup/                      NVIDIA DRS database with G-Sync enabled
+  nvdrsdb0.bin  nvdrsdb1.bin  nvdrssel.bin
+tools/                           apply/verify + deploy + diagnostics
+```
+
+Driver installers are **not** stored here; they live in
+`D:\Files\System\Windows\Drivers\` (610.88) and
+`D:\Files\System\c-relocated\drv577\` (577.00).
+
+Diagnostic helpers in `tools/` beyond the patch/deploy scripts:
+`loop-test3.ps1` (60↔152 cycle test), `soft-replug2.ps1` (disable/enable the monitor
+device to force re-enumeration), `read-display-info.ps1` (DisplayDatabase colour-depth
+dump), `gsync-read.ps1` / `list-db-keys.ps1` (NVAPI G-Sync state), `check-sign.ps1`
+(signature + testsigning state).
