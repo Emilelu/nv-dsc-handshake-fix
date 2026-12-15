@@ -1,69 +1,107 @@
 # Installation
 
-
-## Recommended first: G-Sync workaround (no patch, no testsigning)
-
-On the test machine this is the only configuration that produced working
-4K 152 Hz 12 bpc RGB on 577.00:
-
-1. **NVIDIA Control Panel → Display → Set up G-SYNC**
-   Select the G28XR and enable **G-SYNC, G-SYNC Compatible**. Apply.
-2. Set the mode: 3840×2160, **152 Hz**, **12 bpc**, RGB.
-3. Install the persistence helper:
-
-   ```
-   powershell -ExecutionPolicy Bypass -File tools\persist-152.ps1 -Install
-   ```
-
-   It runs at every logon, checks the DRS database against
-   `D:\NV-DSC-Fix\drs-backup\`, and switches the external display back to 152 Hz
-   if needed. Log: `persist-152.log`.
-
-**Why it works:** see [`G-SYNC.md`](G-SYNC.md) — the VRR layer contains the retry
-loop that the DSC path lacks.
-
-**Only if G-Sync is not available** should you consider the driver patch flow below.
+Target configuration: **610.88 + v3 patch**, 3840×2160 @ 152 Hz, 12 bpc, RGB.
 
 ## Prerequisites
 
-- Windows 11 x64
-- A matching driver build and its `nvlddmkm.sys`:
-  - 610.88 = `32.0.16.1088`, size 120,332,520, MD5 `412cb552e064341dc5f43b2772563b89`
-  - 577.00 = `32.0.15.7700`, size 111,672,040, MD5 `09697fb0771782e7eab71a05c460dc0a`
+- Windows 11 x64, Secure Boot may stay enabled only if you do not need `testsigning`
+  (the patched file is self-signed, so in practice `testsigning` is required)
+- The matching driver package and its `nvlddmkm.sys`:
+
+  | Build | `nvlddmkm.sys` size | MD5 |
+  |---|---|---|
+  | 610.88 = `32.0.16.1088` | 120,332,520 | `412cb552e064341dc5f43b2772563b89` |
+  | 577.00 = `32.0.15.7700` | 111,672,040 | `09697fb0771782e7eab71a05c460dc0a` |
+
 - A self-signed code-signing certificate with the **Kernel Mode Code Signing** EKU
   (`1.3.6.1.4.1.311.61.1.1`)
-- `signtool.exe` (Windows SDK build tools), with `/ph` for kernel drivers
-- Secure Boot disabled **only** if you fall back to `testsigning` (see Step 4)
+- `signtool.exe` from the Windows SDK build tools (use `/ph` for kernel drivers)
 
-## Step 1 — locate the driver
+## Step 1 — install the driver package
 
-```
-C:\Windows\System32\DriverStore\FileRepository\<package>\nvlddmkm.sys
-```
-
-610.88 lives under `nvltsi.inf_amd64_*`; 577.00 under `nvlti.inf_amd64_*`.
-Copy it to a writable directory and verify the MD5 against the table above.
-
-## Step 2 — patch
-
-```
-python tools\apply_patch.py --input nvlddmkm.sys --output nvlddmkm.sys.patched --version v1
-python tools\verify_patch.py --input nvlddmkm.sys.patched --version v1
-```
-
-Pick the build with `--version` (`v1`/`v2`/`v3` for 610.88, `v1` for 577.00). The script
-refuses to patch if the input does not match the recorded build unless `--force` is given.
-
-## Step 3 — sign
+Extract the NVIDIA installer (7-Zip handles the self-extracting exe) and install with
+`pnputil`:
 
 ```powershell
-# 1. create the certificate with the kernel-mode EKU
+pnputil /add-driver "<extract>\Display.Driver\nvltsi.inf" /install
+```
+
+- **Do not** run the installer with `/clean`: it uninstalls the existing driver first and
+  can leave the machine without a display driver.
+- 610.88 uses `nvltsi.inf`; 577.00 uses `nvlti.inf`.
+- Both INFs cover laptop GTX 1650 (`PCI\VEN_10DE&DEV_1F99`).
+
+Verify:
+
+```powershell
+Get-CimInstance Win32_VideoController | Select-Object DriverVersion
+```
+
+## Step 2 — restore HDAudio (if the monitor's audio disappeared)
+
+Installing only the display INF leaves out the HDAudio component:
+
+```powershell
+pnputil /add-driver "<extract>\HDAudio\nvhda.inf" /install
+```
+
+If the device then shows as `MEDIA` with no driver bound (`setupapi.dev.log` says
+`No better matching drivers found`), force a re-enumeration:
+
+```powershell
+pnputil /remove-device "HDAUDIO\FUNC_01&VEN_10DE&DEV_0094&SUBSYS_10DE10FA&REV_1001\5&172E5473&0&0001"
+pnputil /scan-devices
+```
+
+The device reappears as **NVIDIA High Definition Audio** and the monitor endpoint
+(e.g. `G28XR (NVIDIA High Definition Audio)`) becomes active. `pnputil /add-driver`
+alone is not enough — Windows reports the package "up-to-date" while the device stays
+unbound.
+
+## Step 3 — install the control panel
+
+The Control Panel is a separate Store app inside the package:
+
+```powershell
+Add-AppxPackage "<extract>\Display.Driver\NVCPL\*.appx"
+```
+
+`pnputil` does not install it, which is why the Control Panel "disappears" after a manual
+driver install.
+
+## Step 4 — patch
+
+```
+python tools\apply_patch.py --input nvlddmkm.sys --output nvlddmkm.sys.patched --version v3
+python tools\verify_patch.py --input nvlddmkm.sys.patched --version v3
+```
+
+`--version` selects the patch set: `v1`/`v2`/`v3` exist for 610.88 (use **v3**). The
+script refuses to patch when the input MD5 or any original byte does not match, unless
+`--force` is given.
+
+**Do not use any 577.00 patch set** — all ten failed; see the README table.
+
+Expected hashes for 610.88 v3:
+
+```
+original nvlddmkm.sys          412cb552e064341dc5f43b2772563b89
+patched, unsigned (apply_patch) f086ea9244a1c82380e700944a97bbfd
+patched, signed (LocalDSCFix)   a519f91a4da9abf8c5f8794bb4300c4a
+```
+
+Signing changes the file hash, so the last two differ by design.
+
+## Step 5 — sign
+
+```powershell
+# 1. certificate with the kernel-mode EKU
 $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=LocalDSCFix" `
   -KeyUsage DigitalSignature -KeyAlgorithm RSA -KeyLength 2048 -HashAlgorithm SHA256 `
   -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddYears(3) `
   -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3,1.3.6.1.4.1.311.61.1.1')
 
-# 2. export and trust it at machine level, both stores
+# 2. trust it at machine level in both stores
 Export-Certificate -Cert $cert -FilePath LocalDSCFix.cer -Type CERT
 certutil -addstore -f Root LocalDSCFix.cer
 certutil -addstore -f TrustedPublisher LocalDSCFix.cer
@@ -72,85 +110,57 @@ certutil -addstore -f TrustedPublisher LocalDSCFix.cer
 signtool sign /fd sha256 /ph /s My /sha1 $cert.Thumbprint nvlddmkm.sys.patched
 ```
 
-With the certificate in **both** stores and the kernel EKU, KMCS accepts the driver
-directly — `testsigning` is **not** required. See
-[`DRIVER-SIGNING.md`](DRIVER-SIGNING.md) for the full explanation.
+## Step 6 — enable test signing
 
-## Step 4 — replace the driver
-
-The file is locked while Windows is running. Two options:
-
-**From Windows** (no PE needed):
-
-```powershell
-powershell -ExecutionPolicy Bypass -File tools\replace-driver.ps1 `
-  -Source "<path>\nvlddmkm.sys.patched" -Apply
-```
-
-This stages a copy in `C:\Windows\Temp` and registers
-`MoveFileEx(REPLACE_EXISTING | DELAY_UNTIL_REBOOT)`. Reboot to apply.
-
-**From WinPE**:
-
-1. Boot WinPE, mount the Windows volume
-2. Run `deploy\apply-in-pe.bat`, confirm the printed source MD5
-3. Reboot normally
-
-
-## Step 4b — restore NVIDIA HDMI/DP audio (if needed)
-
-Installing only `Display.Driver\nvlti.inf` leaves out the HDAudio component, and the
-display's audio output disappears. Install it from the same extracted package:
-
-```powershell
-pnputil /add-driver "<extract>\HDAudio\nvhda.inf" /install
-```
-
-If the device then shows up as `MEDIA` with no driver bound (check
-`Get-PnpDevice -Class AudioEndpoint`; `setupapi.dev.log` will say
-`No better matching drivers found`), force a re-enumeration:
-
-```powershell
-pnputil /remove-device "HDAUDIO\FUNC_01&VEN_10DE&DEV_0094&SUBSYS_10DE10FA&REV_1001\5&172E5473&0&0001"
-pnputil /scan-devices
-```
-
-The device should reappear as **NVIDIA High Definition Audio** with status OK, and the
-monitor's audio endpoint (e.g. `G28XR (NVIDIA High Definition Audio)`) becomes active.
-
-`pnputil /add-driver nvhda.inf /install` alone is not enough: Windows reports the package
-as "up-to-date" while the device remains unbound.
-
-## Step 5 — verify
-
-```
-powershell -ExecutionPolicy Bypass -File tools\force-mode.ps1 -List
-```
-
-The 4K row should list `50, 59, 60, 100, 120, 152` when the handshake succeeds.
-
-**A single boot showing 152 Hz is not proof of a fix.** Run several cold boots and use
-`tools/record-boot.ps1` to log each one.
-
-## Fallback — if Code 52 appears
-
-If the driver does not load (`CM_PROB_UNSIGNED_DRIVER`, Code 52), the certificate chain
-is not being accepted. Enable test signing:
+The patched binary is self-signed. On Windows 11 25H2 the only reliable way to load it is
+test signing:
 
 ```
 bcdedit /set testsigning on
-bcdedit /set nointegritychecks on
 ```
 
-Reboot. The desktop will show a "Test Mode" watermark — this is unavoidable on this path.
+The desktop will show a **Test Mode** watermark. `nointegritychecks` and
+`loadoptions DISABLE_INTEGRITY_CHECKS` were both tested and do **not** bypass driver
+signature verification on this build. Details:
+[`DRIVER-SIGNING.md`](DRIVER-SIGNING.md).
 
-`nointegritychecks` and `loadoptions DISABLE_INTEGRITY_CHECKS` alone were both tested and
-do **not** bypass driver signature verification on Windows 11 25H2.
+## Step 7 — replace the driver file
+
+The file is locked while the driver is loaded. The 610.88 package directory is owned by
+`TrustedInstaller`, so a plain copy fails with *Access denied*; take ownership first.
+
+**From Windows:**
+
+```powershell
+$dst = "C:\Windows\System32\DriverStore\FileRepository\nvltsi.inf_amd64_50df25cae2d5bc8c\nvlddmkm.sys"
+pnputil /disable-device "PCI\VEN_10DE&DEV_1F99&SUBSYS_3A4317AA&REV_A1\4&2DE7D7FD&0&0009"
+takeown /f "$dst"
+icacls "$dst" /grant "*S-1-1-0:F"
+Copy-Item "<path>\nvlddmkm.sys.patched" $dst -Force
+pnputil /enable-device "PCI\VEN_10DE&DEV_1F99&SUBSYS_3A4317AA&REV_A1\4&2DE7D7FD&0&0009"
+```
+
+Alternatively `tools\replace-driver.ps1 -Source <patched> -Apply` stages the file and
+registers `MoveFileEx(REPLACE_EXISTING | DELAY_UNTIL_REBOOT)`; that path is applied on the
+next boot instead of immediately.
+
+**From WinPE:** run `deploy\apply-in-pe.bat`, confirm the printed source MD5, reboot.
+
+## Step 8 — verify
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\force-mode.ps1 -List
+```
+
+The 4K row must list `50, 59, 60, 100, 120, 152`.
+
+**One boot showing 152 Hz is not proof.** Run several cold boots; `tools/record-boot.ps1`
+logs the driver hash and the result each time.
 
 ## Rollback
 
-From WinPE run `deploy\rollback.bat`, or from Windows restore the original `.sys` with
-`tools\replace-driver.ps1`. Then:
+Restore the original `nvlddmkm.sys` (same takeown/icacls sequence as above, or
+`deploy\rollback.bat` from WinPE), then:
 
 ```
 bcdedit /set testsigning off
@@ -159,6 +169,5 @@ bcdedit /set nointegritychecks off
 
 ## Notes
 
-- Patch offsets are build-specific. Any driver update invalidates them.
-- If Windows Update replaces the driver, repeat from Step 2.
-- 577.00 reproduces the cold-boot failure as well; there is no known immune version.
+- Offsets are build-specific; a driver update invalidates them.
+- If Windows Update reinstalls the package, repeat from Step 4.

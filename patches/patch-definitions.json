@@ -6,7 +6,7 @@
     "md5": "412cb552e064341dc5f43b2772563b89",
     "sha256_prefix": "c28fd719733f0af2e56d48ef0ef1abe6"
   },
-  "note": "File offset = RVA - 0x1000 + 0x800 (.text section). Verify bytes before patching. | 577.00 (32.0.15.7700) .text: VA=0x1000 raw=0x800. Skip block ends at 0x430C4 (mov al,1) / 0x430C6 (jmp to epilogue). No REPLACE-based pending rename worked for 580; use pnputil or MoveFileEx with REPLACE_EXISTING.",
+  "note": "Offsets are build-specific. File offset = RVA - 0x1000 + 0x800 for .text. apply_patch.py verifies MD5 and every original byte before writing. CURRENT CONFIGURATION: 610.88 + v3. No 577.00 patch set works; see each build's \"status\".",
   "versions": {
     "v1": [
       {
@@ -123,7 +123,16 @@
           }
         ]
       },
-      "marketing_version": "610.88"
+      "marketing_version": "610.88",
+      "status": "v3 is the working set (1/1 cold boot, link held ~5 h; larger sample pending). Use v3. v1/v2 retained for reference.",
+      "expected_hashes": {
+        "original": "412cb552e064341dc5f43b2772563b89",
+        "v1_unsigned": null,
+        "v2_unsigned": null,
+        "v3_unsigned": "f086ea9244a1c82380e700944a97bbfd",
+        "v3_signed_with_LocalDSCFix": "a519f91a4da9abf8c5f8794bb4300c4a"
+      },
+      "hash_note": "Signing changes the file hash, so the patched-but-unsigned and signed hashes differ. apply_patch.py output for v3 is f086ea92…; after signtool it becomes a519f91a…"
     },
     "32.0.15.7700": {
       "driver_size": 111672040,
@@ -442,7 +451,7 @@
           }
         ]
       },
-      "status": "v1-v6 ineffective; v7/v8 break DSC enumeration. v9 (one retry) insufficient. v10 (8 retries, 1ms apart) makes 152Hz work on hot switches but: (a) on COLD BOOT 152Hz is not enumerated at all, because getDSCSupport (0x4AE7A returns 0x40000001) fails earlier; (b) it introduces flicker on the normal path. NOT RECOMMENDED. Use the G-Sync workaround (docs/G-SYNC.md) instead.",
+      "status": "NO PATCH SET WORKS. v1-v5: black. v6: black and breaks 152 Hz. v7/v8 (not recorded here — only the VRR retry count and error-code branches were touched, both reverted): destroyed DSC mode enumeration. v9: needs many manual switches. v10: fails on cold boot and flickers. The cold-boot gate on this build is the DSC capability probe (getDSCSupport, 0x4AE7A returns 0x40000001), not setDscEnable. Reference only — do not apply.",
       "versions_order_note": "v1..v6 are retained for reference only; none should be applied.",
       "marketing_version": "577.00"
     }

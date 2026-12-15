@@ -92,247 +92,98 @@ Grouping by `drv` separates stock / v1 / v2 / v3 samples. Success is defined as
   when the pixel rate exceeds the single-head limit the GPU may use two internal
   heads. GTX 1600-series single-head limit: 1330 MHz.
 
-## Exhaustive check: DPCD 0x160 (DSC_ENABLE)
+## Exhaustive check: DPCD 0x160 (DSC_ENABLE) — 610.88
 
-A full-binary scan for every instruction that loads the constant `0x160` into a
-register (`B8/B9/BA/BE/BF 60 01 00 00`) found exactly **one** site that performs a
-write to `DPCD 0x160`:
+A full-binary scan for every instruction that loads `0x160` into a register
+(`B8/B9/BA/BE/BF 60 01 00 00`) finds exactly **one** site that writes `DPCD 0x160`:
 
 ```
 0x565FD   mov edx, 0x160            ; DSC_ENABLE
 0x56609   call [vtable+0x1b0]       ; AUX write
 0x5660F   test eax, eax
 0x56611   je  0x566A4               ; success
-0x56617   ... log ...
-0x56675   xor al, al                ; failure -> return false
+0x56675   xor al, al                ; failure -> return false, no retry
 ```
 
-The other hit at `0x51E81` is `getDscEnable` — a **read**, not a write:
+The other hit at `0x51E81` is `getDscEnable` — a read, not a write.
 
-```
-0x51E81   mov edx, 0x160
-0x51E8D   call [vtable+0x1b0]       ; AUX read
-0x51E93   test eax, eax
-0x51E95   je  0x51EE3               ; success -> al = value & 1
-```
+`setDscEnable` (`0x564F0`) has exactly two direct callers, both inside
+`setDeviceDscState` (`0x44FB0`): `0x44FFF` (enable) and `0x4515D` (disable). All four
+direct call sites of `setDeviceDscState` pass `xor r8d, r8d`, i.e. the disable path.
 
-`setDscEnable` (`0x564f0`) has exactly two direct callers, both inside
-`setDeviceDscState` (`0x44fb0`):
+No retry can be injected into `setDscEnable` itself: frame `sub rsp, 0xD0`, SEH cookie at
+`[rbp+0x2F]`, and the tail (`0x566BF`–`0x568AD`) is version-string formatting
+(divide-by-10 via `0xCCCCCCCD`). There is no code cave inside the function.
 
-```
-0x44FFF   call setDscEnable(1)      ; enable path - only taken when r8b != 0
-0x4515D   call setDscEnable(0)      ; disable path
-```
+## Flicker investigation
 
-All four direct call sites of `setDeviceDscState` pass `xor r8d, r8d`, i.e. the
-disable path. The enable path has no discoverable caller: it is absent from every
-`.rdata`/`.data` function-pointer table (searched for both 8-byte VA and 4-byte RVA
-forms), which means it is either dead code in this build or reached through a
-runtime-constructed dispatch structure that static analysis cannot resolve.
+This is a separate symptom from the cold-boot failure. Candidate paths and findings:
 
-## Why no retry can be injected
-
-`setDscEnable` frame: `sub rsp, 0xD0`, SEH cookie at `[rbp+0x2F]`, and the entire
-tail of the function (`0x566BF`–`0x568AD`) is version-string formatting
-(divide-by-10 via `0xCCCCCCCD` at `0x5670C`, `0x56722`, `0x567BC`, `0x567D2`).
-There is no code cave, no unused branch, and no room to add a loop without
-displacing existing code or corrupting the exception unwind data.
-
-`setDeviceDscState` receives `al = 0` from `setDscEnable` at `0x45004`, calls
-`0x140071B30` (a logging/assert helper that is a no-op in release builds), then
-returns false at `0x4500D`. No retry path exists above it either.
-
-## Conclusion
-
-The remaining cold-boot failure rate (~25% in v2 samples) is an AUX transaction
-failure: the sink does not acknowledge the `DPCD 0x160` write while it is still
-powering up or before link training settles. This is a hardware timing condition.
-The driver reports it faithfully and gives up. There is no software branch to patch.
-
-## Follow-up: occasional flicker (screen blanks < 1 s)
-
-This is a separate symptom from the cold-boot handshake failure. Investigation log:
-
-| Candidate path | Function / range | Finding |
+| Candidate | Range | Finding |
 |---|---|---|
-| HPD short-pulse handler | `ConnectorImpl::notifyShortPulse` `0x40FFC–0x419E2` | The only "re-analyse link" branch (`0x4122B`) is gated on `"Change in downstream sink count"` — MST/multi-sink only. A single-sink SST setup should not reach it. |
-| Post-LT adjustment | `postLTAdjustment` `0x42900–0x42EF4` | Called only from the inline block at `0x45F65`, guarded by a status flag; not periodic. |
-| FEC error count query | `_QueryFecErrorCount` `0x513B1` | Pure logging wrapper — prints `"Error querying FEC error count!"` and returns error code 2. No threshold logic. |
-| FEC transaction | `fecTransaction` `0x50F23` | Fills buffers with `0xBADF` sentinel values — error-injection / test path, not a periodic check. |
+| HPD short-pulse handler | `ConnectorImpl::notifyShortPulse` `0x40FFC–0x419E2` | the only "re-analyse link" branch (`0x4122B`) is gated on `"Change in downstream sink count"` — MST/multi-sink only, unreachable with a single SST display |
+| Post-LT adjustment | `postLTAdjustment` `0x42900–0x42EF4` | called only from `0x45F65`, guarded by a status flag; not periodic |
+| FEC error count query | `_QueryFecErrorCount` `0x513B1` | pure logging wrapper, no threshold logic |
+| FEC transaction | `fecTransaction` `0x50F23` | fills buffers with `0xBADF` sentinels — error-injection / test path |
 
-No periodic "link health poll" or "FEC error counter threshold" branch was found. The remaining plausible mechanism is the sink itself signalling an error (HPD short pulse or FEC/CRC error reported over AUX) in response to genuine bit errors at 4K152 12 bpc, where DSC compression is ~2.2:1 and the DP 1.4 HBR3 payload margin is thin.
+No periodic link-health poll or FEC-threshold retrain exists in the driver. Remaining
+explanations are genuine signal-integrity margin at 2.2:1 DSC, or an NVIDIA regression.
+Note that a **retry loop added by patching** (v10 on 577) *did* introduce flicker, which
+shows the normal path is sensitive to extra AUX traffic.
 
-**Conclusion:** unlike the cold-boot issue, the flicker has no identifiable software branch to NOP. It is either a genuine signal-integrity problem (cable / connector / DSC margin) or an NVIDIA driver regression in the 580.xx–621.xx branches that NVIDIA has not fixed. Recommended mitigations: certified short DP cable, lower refresh rate, or a driver version that happens to show less flicker (no version is known to be immune to the cold-boot bug).
+## 577.00 build (`32.0.15.7700`) — why every patch failed
 
-## 577.00 build (32.0.15.7700) — function map
+Function `trainLinkOptimized` at `[0x424A1, 0x43A01)` (0x1560 bytes, vs 0x15C8 in 610.88).
 
-Binary: 111,672,040 bytes, MD5 `09697fb0771782e7eab71a05c460dc0a`
-`.text`: VA `0x1000`, raw `0x800`
+Skip block ends at `0x430C4 (mov al,1)` / `0x430C6 (jmp epilogue)`, entered from
+`0x43025 (test r13b,r13b)` and `0x4303D (test al,al)`.
 
-The 577 build differs substantially from 610.88 in vtable offsets and control flow.
-`DisplayPort::ConnectorImpl::trainLinkOptimized` lives at **`[0x424A1, 0x43A01)`**
-(size 0x1560, vs 0x15C8 in 610.88).
+Ten patch sets were applied and tested. Results:
 
-### Skip block
+- **v1–v5** (progressive NOP of skip and return-false paths): 152 Hz stayed black.
+- **v6** (+ `EvoMainLink2x::train` fallback at `0x59D1A`): black, and 152 Hz disappeared
+  from the mode list entirely.
+- **v7–v8** (raise the VRR outer retry count from 3 to 30; stop aborting on VRR error
+  codes `0x80000001`/`0x80000002`): **DSC mode enumeration collapsed** to 50/59/60.
+  Forcing success on a link that is not ready is worse than failing.
+- **v9** (code cave at `0x140CEEF83`, one retry of `setDscEnable`, no delay): 152 Hz
+  appeared, but only after many manual mode switches.
+- **v10** (same cave, 8 retries with `KeStallExecutionProcessor(1000)` between them):
+  works on hot mode switches, but **on a cold boot 152 Hz is not enumerated at all**, and
+  it introduces flicker.
 
-```
-0x430A9  call 0x1400D6E20        ; log helper
-0x430AE  lea rax, [rip+0xDE0E13]
-0x430B5  mov [r14+0x40], rax
-0x430B9  mov [r14+0x48], rax
-0x430BD  mov [r14+0x80], rax
-0x430C4  mov al, 1               ; report success
-0x430C6  jmp 0x1400439F9         ; to epilogue
-```
-
-Same shape as 610.88's `0x4729D (mov al,1) / 0x472B5 (jmp 0x47861)`.
-
-### Two entries into the skip block
-
-```
-0x43022  test r13b, r13b
-0x43025  jne  0x4308E            ; entry 1  (bytes 75 67)
-...
-0x4303B  test al, al
-0x4303D  jne  0x4308E            ; entry 2  (bytes 75 4F)
-```
-
-These are the two RVA/file-offset pairs in the 577 v1 patch set:
-`0x43025` (`0x42825`) and `0x4303D` (`0x4283D`).
-
-### vtable offsets used inside trainLinkOptimized (577)
-
-`0x10`, `0x90`, `0x168`, `0x278`, `0x288`, `0x338`, `0x3C8`, `0x3D8`, `0x400`, `0x440`
-
-48 indirect calls in total. `0x3C8` appears 15 times, `0x3D8` 4 times. **`0x3F0` — the
-610.88 `enableFlush` slot — does not exist in this build.** Its functional equivalent has
-not yet been identified; the 610.88 v3 patch (`0x46F0E`) therefore has no direct 577
-counterpart.
-
-### Status
-
-- 577.00 reproduces the same cold-boot DSC failure. One boot of 577.00 stock showed
-  152 Hz; that is a single sample and says nothing about the next boot.
-- The v1 patch set exists for 577.00 but has only one cold-boot sample so far.
-- v2/v3-equivalent sites for 577 remain unmapped; they matter only if repeated testing
-  shows v1 is insufficient.
-
-## Why G-Sync fixes the DSC handshake — VRR retry chain
-
-Static patching of `trainLinkOptimized` (610.88) and its 577 counterpart never
-reproduced a working 152 Hz. The reason is that the missing retry does not live in
-the training function at all — it lives in the VRR (G-Sync) layer above it.
-
-577 string evidence:
+### The real cold-boot gate on 577 is the capability probe
 
 ```
-DisplayPort::VrrEnablement::start: **** VRR Enablement Started ****
-DisplayPort::VrrEnablement::vrrEnableMonitor: ** VRR_MON_ENABLE starts **
-DisplayPort::VrrEnablement::vrrEnableMonitor: ** VRR_MON_ENABLE ends **
-DisplayPort::VrrEnablement::vrrEnableDriver: ** VRR_DRV_ENABLE starts **
-DisplayPort::VrrEnablement::vrrEnableDriver: ** VRR_DRV_ENABLE ends **
-DisplayPort::ConnectorImpl::notifyShortPulse: DP> VRR enablement state is not synced. Re-enable it.
-DisplayPort::ConnectorImpl::notifyShortPulse: DP> VRR enablement failed on multiple retries.
-DisplayPort::ConnectorImpl::notifyLongPulseInternal: DP> Re-enabling previously enabled zombie VRR monitor
-```
-
-Behaviour:
-
-- VRR enablement is re-checked on HPD short pulses; if the state is not synced the
-  driver re-enables VRR.
-- Long pulses can re-enable a "zombie" VRR monitor (previously enabled but no longer
-  active).
-- Each re-enable re-runs link configuration, which includes the DSC handshake.
-
-Result on the test machine: stock 577.00 with G-Sync off = black at 152 Hz; G-Sync on
-= 152 Hz works, no patch, no testsigning.
-
-This is consistent with the earlier finding that `trainLinkOptimized` and
-`EvoMainLink2x::train` have no retry loop and no code cave to inject one — the only
-retry mechanism in the driver is the VRR path.
-
-Full notes: [`docs/G-SYNC.md`](docs/G-SYNC.md).
-
-## The working fix: code cave with delayed retry (v10)
-
-### Why the earlier patch line failed
-
-Every earlier attempt either modified existing branches (v1–v8) or injected a
-**single, immediate** retry (v9). Two facts were established the hard way:
-
-| Attempt | Outcome | Lesson |
-|---|---|---|
-| v7 / v8 — raise VRR retry count, ignore VRR error codes | DSC mode enumeration collapsed (only 50/59/60 left) | Forcing success on a link that is not ready is worse than failing |
-| v9 — one retry, no delay | 152 Hz appeared but only after many manual switches | One retry is not enough, and back-to-back AUX writes arrive before the sink is ready |
-
-### What v10 does
-
-`setDscEnable` (`0x4F810`) is called from two places in `setDeviceDscState`
-(`0x411FF`, `0x4135D`). Both check the return value and, on failure, take the
-original abort path. The injection redirects the **first** failure handler into a
-49-byte stub placed in unused `int3` padding:
-
-```
-0x140CEEF83  push rdi
-0x140CEEF84  mov  edi, 8                 ; 8 attempts
-0x140CEEF89  mov  ecx, 1000              ; 1000 us = 1 ms
-0x140CEEF8E  call [0x140E03008]          ; KeStallExecutionProcessor
-0x140CEEF94  mov  rcx, rsi               ; restore device pointer
-0x140CEEF97  mov  dl, 1                  ; enable
-0x140CEEF99  call 0x14004F810            ; setDscEnable
-0x140CEEF9E  test al, al
-0x140CEEFA0  jne  0x140CEEFAE            ; success
-0x140CEEFA2  dec  edi
-0x140CEEFA4  jne  0x140CEEF89            ; retry loop
-0x140CEEFA6  xor  al, al
-0x140CEEFA8  pop  rdi
-0x140CEEFA9  jmp  0x14004140F            ; original failure path
-0x140CEEFAE  pop  rdi
-0x140CEEFAF  jmp  0x140041214            ; original success path
-```
-
-Call-site change (`0x41208`): `call 0x140069F70` → `jmp 0x140CEEF83`.
-The `jne` at `0x41206` is left intact, so a first-attempt success never enters the cave.
-
-### Why the delay matters
-
-`KeStallExecutionProcessor` is a HAL routine that busy-waits at any IRQL, so it is safe
-here. 1 ms between AUX writes gives the sink time to settle after a failed
-`DPCD 0x160` transaction. Without it, all retries land in the same failing window.
-
-### Constraints
-
-- The cave must fit in the `int3` padding. Available runs in this build:
-  `0x140CEEDCE` (50 B), `0x140CEEF07` (57 B), `0x140CEEF83` (61 B), `0x140CEEFE6` (26 B).
-  v10 uses 49 of the 61 bytes at `0x140CEEF83`.
-- `rdi` is pushed/popped; `rsi` is the device pointer and is restored before each call.
-- The file is self-signed → `testsigning` is required (Test Mode watermark).
-
-## Correction: the cold-boot gate is getDSCSupport, not setDscEnable
-
-v10 (code cave, 8x delayed retry of `setDscEnable`) was tested on a cold boot and
-**failed**: 152 Hz was not enumerated at all — only `50, 59, 60` were offered. It also
-introduced flicker on the normal path. Reverted.
-
-The reason is that the cold-boot failure happens **earlier** in the chain:
-
-```
-getDSCSupport (0x4AF40..)
+getDSCSupport
   0x4AE35  call 0x14005B820        ; AUX read of DSC capabilities
   ...
-  0x4AE7A  mov eax, 0x40000001     ; "DSC not supported" status
+  0x4AE7A  mov eax, 0x40000001     ; "DSC not supported"
   0x4AE7F  jmp 0x14004AF21         ; return it
 ```
 
-When the AUX capability read fails, the driver concludes the sink has no DSC and simply
-never offers the high-refresh modes. `setDscEnable` is never reached, so a retry there
-cannot help on a cold boot.
+When the AUX capability read fails, the driver concludes the sink has no DSC and never
+offers the high-refresh modes. `setDscEnable` is not reached, so a retry there cannot help
+on a cold boot — which is exactly what v9/v10 demonstrated.
 
-Correct target for a future patch: the AUX read at `0x4AE35` (and its sibling at
-`0x4BF41`), retried with a delay — the same shape as the v10 cave but placed on the
-capability probe instead of the enable write. Cave space available:
-`0x140CEEDCE` (50 B), `0x140CEEF07` (57 B), `0x140CEEFE6` (26 B).
+A future attempt would have to retry the capability read at `0x4AE35` / `0x4BF41`.
+Available `int3` cave space in this build: `0x140CEEDCE` (50 B), `0x140CEEF07` (57 B),
+`0x140CEEFE6` (26 B). **Why** that AUX read fails on a cold boot is still unknown and
+needs kernel debugging (kdnet) to answer; without it, adding retries is guessing, and
+v7/v8 already showed guessing with retries can make things worse.
 
-Open question that still needs kernel debugging: *why* the AUX read fails on a cold
-boot. Without that answer, retrying the probe is a guess, and v7/v8 already showed that
-guessing with retries can make things worse.
+## G-Sync observation
+
+On 577.00, enabling G-Sync made 152 Hz work without any patch. The driver contains a
+VRR enablement path with its own retry logic:
+
+```
+DisplayPort::VrrEnablement::start / vrrEnableMonitor / vrrEnableDriver
+notifyShortPulse: DP> VRR enablement state is not synced. Re-enable it.
+notifyShortPulse: DP> VRR enablement failed on multiple retries.
+notifyLongPulseInternal: DP> Re-enabling previously enabled zombie VRR monitor
+```
+
+Every VRR re-enablement reconfigures the DP link, including the DSC handshake — the retry
+loop the plain DSC path lacks. It is not a complete fix: DSC modes can still disappear on
+a cold boot and need a monitor power-cycle. Details: [`docs/G-SYNC.md`](docs/G-SYNC.md).

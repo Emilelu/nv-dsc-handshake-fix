@@ -1,17 +1,20 @@
-# Why G-Sync fixes the DSC handshake
+# G-Sync and the DSC handshake (577.00 observation)
 
-## Observation
+> **Not part of the current configuration.** The recommended setup is 610.88 + v3
+> (see README). This page records what was observed on **577.00**, where no patch worked
+> and G-Sync was the only way to get 152 Hz at all. It is kept because it explains the
+> mechanism — the VRR layer contains the retry loop the DSC path lacks — and because it is
+> a fallback if the patched 610.88 route ever becomes unusable.
 
-On the test machine (GTX 1650 / HKC G28XR / 577.00 `32.0.15.7700`):
+## Observation (577.00)
 
 | Configuration | 4K 152 Hz 12 bpc |
 |---|---|
 | Stock 577.00, G-Sync off | black screen |
-| Stock 577.00, **G-Sync on** | **works** |
-| Any of the v1–v6 patches, G-Sync off | black screen |
-| v6 patch, G-Sync off | black, 10/10 cycles — strictly worse |
+| Stock 577.00, **G-Sync on** | works, but DSC modes still disappear on some cold boots and need a monitor power-cycle |
+| Any 577 patch set, G-Sync off | black, or DSC enumeration destroyed |
 
-No driver patch was needed once G-Sync was enabled.
+Enabling G-Sync was the only thing that produced a picture on 577 without patching.
 
 ## Mechanism
 
