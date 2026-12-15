@@ -441,7 +441,7 @@
           }
         ]
       },
-      "status": "v1-v6 ineffective; v7/v8 break DSC enumeration. v9 (single retry, no delay) insufficient — 152Hz still needed many manual switches. v10 (8 retries with 1ms KeStallExecutionProcessor delay) WORKS: 152Hz stable across repeated switches. Requires testsigning because the file is self-signed.",
+      "status": "v1-v6 ineffective; v7/v8 break DSC enumeration. v9 (one retry) insufficient. v10 (8 retries, 1ms apart) makes 152Hz work on hot switches but: (a) on COLD BOOT 152Hz is not enumerated at all, because getDSCSupport (0x4AE7A returns 0x40000001) fails earlier; (b) it introduces flicker on the normal path. NOT RECOMMENDED. Use the G-Sync workaround (docs/G-SYNC.md) instead.",
       "versions_order_note": "v1..v6 are retained for reference only; none should be applied."
     }
   }

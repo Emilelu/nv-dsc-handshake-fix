@@ -307,3 +307,32 @@ here. 1 ms between AUX writes gives the sink time to settle after a failed
   v10 uses 49 of the 61 bytes at `0x140CEEF83`.
 - `rdi` is pushed/popped; `rsi` is the device pointer and is restored before each call.
 - The file is self-signed → `testsigning` is required (Test Mode watermark).
+
+## Correction: the cold-boot gate is getDSCSupport, not setDscEnable
+
+v10 (code cave, 8x delayed retry of `setDscEnable`) was tested on a cold boot and
+**failed**: 152 Hz was not enumerated at all — only `50, 59, 60` were offered. It also
+introduced flicker on the normal path. Reverted.
+
+The reason is that the cold-boot failure happens **earlier** in the chain:
+
+```
+getDSCSupport (0x4AF40..)
+  0x4AE35  call 0x14005B820        ; AUX read of DSC capabilities
+  ...
+  0x4AE7A  mov eax, 0x40000001     ; "DSC not supported" status
+  0x4AE7F  jmp 0x14004AF21         ; return it
+```
+
+When the AUX capability read fails, the driver concludes the sink has no DSC and simply
+never offers the high-refresh modes. `setDscEnable` is never reached, so a retry there
+cannot help on a cold boot.
+
+Correct target for a future patch: the AUX read at `0x4AE35` (and its sibling at
+`0x4BF41`), retried with a delay — the same shape as the v10 cave but placed on the
+capability probe instead of the enable write. Cave space available:
+`0x140CEEDCE` (50 B), `0x140CEEF07` (57 B), `0x140CEEFE6` (26 B).
+
+Open question that still needs kernel debugging: *why* the AUX read fails on a cold
+boot. Without that answer, retrying the probe is a guess, and v7/v8 already showed that
+guessing with retries can make things worse.

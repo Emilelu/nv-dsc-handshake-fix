@@ -8,35 +8,26 @@ re-plugged or the monitor is power-cycled.
 > Lenovo Legion R7000 2020 / GTX 1650 (TU117M) / HKC G28XR 4K 144 Hz /
 > Windows 11 25H2 (26200).
 
-## TL;DR — what actually worked
+## TL;DR — what actually worked, and what did not
 
-**v10 driver patch — code cave with delayed retry.** A 49-byte stub written into unused
-`.text` padding at `0x140CEEF83` retries `setDscEnable` up to **8 times, 1 ms apart**
-(`KeStallExecutionProcessor`), then falls back to the original failure path. On the test
-machine 152 Hz is stable across repeated mode switches.
-
-Two details matter, and both were learned by failing:
-
-- **A single retry is not enough** (v9): the sink is not ready yet when the second AUX
-  write arrives.
-- **A delay between retries is essential**: v10 waits 1 ms before each attempt.
-- **Unbounded retries are actively harmful** (v7/v8): forcing success on a link that is
-  not ready destroys DSC mode enumeration entirely.
-
-Cost: the patched file is self-signed, so `testsigning` must be on and the desktop shows
-the Test Mode watermark.
-
-**Alternative without patching:** enabling **G-Sync** on the monitor with the stock
-577.00 driver also produces 152 Hz (no `testsigning`, no watermark), but DSC modes can
-still occasionally disappear and need a monitor power-cycle. See
+**Working (partial): G-Sync.** Enabling **G-Sync** on the monitor with the **stock
+577.00 driver** produces 4K 152 Hz 12 bpc RGB with no patching, no `testsigning` and no
+watermark. It is not perfect: DSC modes still occasionally disappear on a cold boot and
+need a monitor power-cycle (or a few mode switches) to come back. See
 [`docs/G-SYNC.md`](docs/G-SYNC.md).
 
-The G-Sync path in `nvlddmkm.sys` contains a VRR re-enablement retry chain
-(`DisplayPort::VrrEnablement`) that reconfigures the DP link on every short/long
-pulse. That retry loop is the retry logic the DSC handshake path lacks, and it
-repairs the handshake as a side effect. See
-[`docs/G-SYNC.md`](docs/G-SYNC.md) for the mechanism and
-[`tools/persist-152.ps1`](tools/persist-152.ps1) for the persistence script.
+**Not working: every driver patch tried.** The closest attempt (v10) injects a 49-byte
+code cave that retries `setDscEnable` 8 times, 1 ms apart. It does make 152 Hz work on
+hot mode switches, but:
+
+- **on a cold boot 152 Hz is not enumerated at all** — the failure happens earlier, in
+  `getDSCSupport` (`0x4AE7A` returns `0x40000001`), before `setDscEnable` is ever called;
+- it introduces **flicker** on the normal path.
+
+So v10 is a dead end. The real cold-boot gate is the DSC capability probe, not the
+enable write. See `analysis/reverse-engineering.md` for the full chain.
+
+**Current recommendation:** stock 577.00 + G-Sync, no patch, no `testsigning`.
 
 ## The problem
 
