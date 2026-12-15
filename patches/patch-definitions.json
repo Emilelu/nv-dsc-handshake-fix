@@ -122,7 +122,8 @@
             "description": "jne rel32 -> nop x6: always run the verification/retry path after enableFlush"
           }
         ]
-      }
+      },
+      "marketing_version": "610.88"
     },
     "32.0.15.7700": {
       "driver_size": 111672040,
@@ -442,7 +443,8 @@
         ]
       },
       "status": "v1-v6 ineffective; v7/v8 break DSC enumeration. v9 (one retry) insufficient. v10 (8 retries, 1ms apart) makes 152Hz work on hot switches but: (a) on COLD BOOT 152Hz is not enumerated at all, because getDSCSupport (0x4AE7A returns 0x40000001) fails earlier; (b) it introduces flicker on the normal path. NOT RECOMMENDED. Use the G-Sync workaround (docs/G-SYNC.md) instead.",
-      "versions_order_note": "v1..v6 are retained for reference only; none should be applied."
+      "versions_order_note": "v1..v6 are retained for reference only; none should be applied.",
+      "marketing_version": "577.00"
     }
   }
 }

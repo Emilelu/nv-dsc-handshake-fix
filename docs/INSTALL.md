@@ -28,7 +28,7 @@ loop that the DSC path lacks.
 
 - Windows 11 x64
 - A matching driver build and its `nvlddmkm.sys`:
-  - 580.88 = `32.0.16.1088`, size 120,332,520, MD5 `412cb552e064341dc5f43b2772563b89`
+  - 610.88 = `32.0.16.1088`, size 120,332,520, MD5 `412cb552e064341dc5f43b2772563b89`
   - 577.00 = `32.0.15.7700`, size 111,672,040, MD5 `09697fb0771782e7eab71a05c460dc0a`
 - A self-signed code-signing certificate with the **Kernel Mode Code Signing** EKU
   (`1.3.6.1.4.1.311.61.1.1`)
@@ -41,7 +41,7 @@ loop that the DSC path lacks.
 C:\Windows\System32\DriverStore\FileRepository\<package>\nvlddmkm.sys
 ```
 
-580.88 lives under `nvltsi.inf_amd64_*`; 577.00 under `nvlti.inf_amd64_*`.
+610.88 lives under `nvltsi.inf_amd64_*`; 577.00 under `nvlti.inf_amd64_*`.
 Copy it to a writable directory and verify the MD5 against the table above.
 
 ## Step 2 — patch
@@ -51,7 +51,7 @@ python tools\apply_patch.py --input nvlddmkm.sys --output nvlddmkm.sys.patched -
 python tools\verify_patch.py --input nvlddmkm.sys.patched --version v1
 ```
 
-Pick the build with `--version` (`v1`/`v2`/`v3` for 580.88, `v1` for 577.00). The script
+Pick the build with `--version` (`v1`/`v2`/`v3` for 610.88, `v1` for 577.00). The script
 refuses to patch if the input does not match the recorded build unless `--force` is given.
 
 ## Step 3 — sign

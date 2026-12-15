@@ -55,10 +55,10 @@ Windows 11 25H2 build 26200, Secure Boot disabled, HVCI disabled.
 
 | Configuration | Result |
 |---|---|
-| 580.88 (32.0.16.1088) with modified `nvlddmkm.sys`, `testsigning=off`, `nointegritychecks=off` | **Code 52** |
-| 580.88 + `bcdedit /set nointegritychecks on` | still Code 52 |
-| 580.88 + `bcdedit /set loadoptions DISABLE_INTEGRITY_CHECKS` | still Code 52 |
-| 580.88 + `bcdedit /set testsigning on` | **loads**, desktop shows "Test Mode" watermark |
+| 610.88 (32.0.16.1088) with modified `nvlddmkm.sys`, `testsigning=off`, `nointegritychecks=off` | **Code 52** |
+| 610.88 + `bcdedit /set nointegritychecks on` | still Code 52 |
+| 610.88 + `bcdedit /set loadoptions DISABLE_INTEGRITY_CHECKS` | still Code 52 |
+| 610.88 + `bcdedit /set testsigning on` | **loads**, desktop shows "Test Mode" watermark |
 | 577.00 (32.0.15.7700) installed via `pnputil`, then `nvlddmkm.sys` replaced, `testsigning=off`, `nointegritychecks=off` | **loads, no watermark** (one observation; see README on why this is not a stability claim) |
 
 ## 4. Why a self-signed driver can load without testsigning
@@ -92,9 +92,9 @@ nointegritychecks        No
 Device status            CM_PROB_NONE
 ```
 
-### Why the 580.88 attempts failed earlier
+### Why the 610.88 attempts failed earlier
 
-The 580.88 experiments ran before the certificate was present in **both** stores with
+The 610.88 experiments ran before the certificate was present in **both** stores with
 the kernel-mode EKU, and some of the early signatures were produced without page hashes
 (`/ph`). Those builds therefore fell back to Code 52 and had to be loaded under
 `testsigning`. The 577.00 build was signed after the certificate had been installed

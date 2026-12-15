@@ -23,7 +23,7 @@ max pixel clock 1400 MHz.
 **Environment**
 
 - GPU: NVIDIA GeForce GTX 1650 (TU117M), VBIOS as shipped by Lenovo
-- Driver: 32.0.16.1088 (GeForce 580.88 branch) and 32.0.15.7700 (GeForce 577.00)
+- Driver: 32.0.16.1088 (GeForce 610.88 branch) and 32.0.15.7700 (GeForce 577.00)
   — **both reproduce the cold-boot DSC failure.** The bug has never been fixed in any
   Windows driver tested; a single boot that succeeds proves nothing.
 - OS: Windows 11 25H2, build 26200

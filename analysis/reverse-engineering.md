@@ -1,6 +1,6 @@
 # Reverse engineering notes
 
-Driver: `nvlddmkm.sys` build `32.0.16.1088` (GeForce 580.88 branch)
+Driver: `nvlddmkm.sys` build `32.0.16.1088` (GeForce 610.88 branch)
 Size: 120,332,520 bytes — MD5 `412cb552e064341dc5f43b2772563b89`
 
 All symbols listed below are C++ decorated strings present in the binary's `.text`
@@ -169,9 +169,9 @@ No periodic "link health poll" or "FEC error counter threshold" branch was found
 Binary: 111,672,040 bytes, MD5 `09697fb0771782e7eab71a05c460dc0a`
 `.text`: VA `0x1000`, raw `0x800`
 
-The 577 build differs substantially from 580.88 in vtable offsets and control flow.
+The 577 build differs substantially from 610.88 in vtable offsets and control flow.
 `DisplayPort::ConnectorImpl::trainLinkOptimized` lives at **`[0x424A1, 0x43A01)`**
-(size 0x1560, vs 0x15C8 in 580.88).
+(size 0x1560, vs 0x15C8 in 610.88).
 
 ### Skip block
 
@@ -185,7 +185,7 @@ The 577 build differs substantially from 580.88 in vtable offsets and control fl
 0x430C6  jmp 0x1400439F9         ; to epilogue
 ```
 
-Same shape as 580.88's `0x4729D (mov al,1) / 0x472B5 (jmp 0x47861)`.
+Same shape as 610.88's `0x4729D (mov al,1) / 0x472B5 (jmp 0x47861)`.
 
 ### Two entries into the skip block
 
@@ -205,8 +205,8 @@ These are the two RVA/file-offset pairs in the 577 v1 patch set:
 `0x10`, `0x90`, `0x168`, `0x278`, `0x288`, `0x338`, `0x3C8`, `0x3D8`, `0x400`, `0x440`
 
 48 indirect calls in total. `0x3C8` appears 15 times, `0x3D8` 4 times. **`0x3F0` — the
-580.88 `enableFlush` slot — does not exist in this build.** Its functional equivalent has
-not yet been identified; the 580.88 v3 patch (`0x46F0E`) therefore has no direct 577
+610.88 `enableFlush` slot — does not exist in this build.** Its functional equivalent has
+not yet been identified; the 610.88 v3 patch (`0x46F0E`) therefore has no direct 577
 counterpart.
 
 ### Status
@@ -219,7 +219,7 @@ counterpart.
 
 ## Why G-Sync fixes the DSC handshake — VRR retry chain
 
-Static patching of `trainLinkOptimized` (580.88) and its 577 counterpart never
+Static patching of `trainLinkOptimized` (610.88) and its 577 counterpart never
 reproduced a working 152 Hz. The reason is that the missing retry does not live in
 the training function at all — it lives in the VRR (G-Sync) layer above it.
 

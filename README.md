@@ -8,6 +8,17 @@ re-plugged or the monitor is power-cycled.
 > Lenovo Legion R7000 2020 / GTX 1650 (TU117M) / HKC G28XR 4K 144 Hz /
 > Windows 11 25H2 (26200).
 
+## Driver versions used in this document
+
+| Reported version | Internal version | Notes |
+|---|---|---|
+| 610.88 | `32.0.16.1088` | the newer build that was installed first; exhibits the cold-boot DSC failure |
+| 577.00 | `32.0.15.7700` | older build; also exhibits the cold-boot failure |
+
+Mapping rule: for `32.0.16.1088`, take the last five digits of the concatenated
+`16` + `1088` → `161088` → `61088` → **610.88**. (An earlier revision of this repo
+incorrectly called this build 580.88; corrected 2026-12-15.)
+
 ## TL;DR — what actually worked, and what did not
 
 **Working (partial): G-Sync.** Enabling **G-Sync** on the monitor with the **stock
@@ -45,7 +56,7 @@ link training while still reporting success. When training is skipped,
 `bLinkTrainingStatus` stays false, `setDeviceDscState(dev, true)` is never reached,
 and `DPCD 0x160 (DSC_ENABLE)` is never written.
 
-580.88 (`32.0.16.1088`, `.text` VA `0x1000` raw `0x800`):
+610.88 (`32.0.16.1088`, `.text` VA `0x1000` raw `0x800`):
 
 | RVA | Instruction | Effect |
 |---|---|---|
@@ -67,7 +78,7 @@ The skip block ends at `0x430C4 (mov al,1)` / `0x430C6 (jmp epilogue)`.
 Definitions in [`patches/patch-definitions.json`](patches/patch-definitions.json).
 Offsets are build-specific; `tools/apply_patch.py` verifies MD5 and all original bytes.
 
-### 580.88 — partially effective
+### 610.88 — partially effective
 
 | Version | Sites | Cold-boot result |
 |---|---|---|
