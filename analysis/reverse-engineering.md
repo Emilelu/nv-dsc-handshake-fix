@@ -224,3 +224,65 @@ attempt and fall back.
 Any future patch must preserve a working failure path, and must be validated across
 repeated mode switches — not only across cold boots. Cold-boot success alone (the v3
 `1/1` sample) says nothing about switch stability.
+
+## v4: the cold-boot gate is the DSC capability probe (610.88)
+
+The cold-boot failure is not in link training and not in `setDscEnable`. It is in
+`DisplayPort::DeviceImpl::getDSCSupport` (`0x51950`–`0x51AC6`), which reads
+**DPCD 0x00060 `DSC_CAPABILITY`** exactly once:
+
+```
+0x5198E  mov edx, 0x60
+0x51993  mov rax, [rax+0x1b0]     ; AUX read slot
+0x519B9  call [AUX]
+0x519BF  test eax, eax
+0x519C1  jne  0x519E7             ; any error -> log "DSC Support AUX READ failed" and give up
+```
+
+Success path:
+
+```
+0x519C3  movzx eax, [rsp+0x40]    ; capability byte
+0x519C8  test al, 1
+0x519CC  mov  [rbx+0x409], 1      ; sink supports DSC
+0x519D3  test al, 2
+0x519DB  mov  [rbx+0x40C], 1      ; branch device / PCON supports DSC
+```
+
+Merge:
+
+```
+0x51A85  cmp byte [rbx+0x409], 0
+0x51A8C  jne 0x51A97
+0x51A8E  cmp byte [rbx+0x40C], 0
+0x51A95  je  0x51A9E
+0x51A97  mov byte [rbx+0x408], 1  ; DSC usable
+0x51A9E  movzx eax, [rbx+0x408]   ; returned to callers
+```
+
+One failed AUX read leaves `[rbx+0x408]` at 0. Every mode-validity check that consults DSC
+then rejects 100/120/152 Hz, so the high-refresh modes never reach the mode list — and
+`setDscEnable` is never called, which is exactly why patching `setDscEnable` (the 577 v9/v10
+attempts) could not fix a cold boot.
+
+Note the contrast with 577: there, `getDSCSupport` returned a status code
+(`0x40000001` = unsupported) instead of a bool, but the shape is the same — a single
+un-retried AUX read decides whether DSC modes exist at all.
+
+### v4 patch
+
+`0x519E7` (`lea r9,[rbx+0x344]`, 7 bytes) is replaced by `jmp` + 2 nops, entering a
+60-byte cave at `0x140CF3503` that retries the AUX read 8 times, 1 ms apart, then falls
+through to a 17-byte stub at `0x140CF3487` which either restores the original
+`lea r9,[rbx+0x344]` and continues at `0x519EE`, or jumps to the original success path at
+`0x519C3`.
+
+Constraints that matter:
+
+- `rsp` is untouched (no `push`/`pop`) because `[rsp+0x20]`/`[rsp+0x28]` carry arg5/arg6
+  for the AUX call. The counter uses the unused slot `[rsp+0x30]`.
+- `rcx`, `rdx`, `r8`, `r9` are re-established before every retry.
+- Failure still exits through the original path; success is never fabricated.
+
+Measured: 6/6 rounds of 60↔152 mode switching with no hang. v3, by contrast, froze the
+machine on the same operation. Cold-boot statistics are still being collected.
