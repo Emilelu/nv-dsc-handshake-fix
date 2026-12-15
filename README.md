@@ -21,15 +21,48 @@ corrected 2026-12-15.)
 ## Current configuration
 
 ```
-Driver   610.88 (32.0.16.1088) + v3 patch
+Driver   610.88 (32.0.16.1088) — STOCK, unpatched, WHQL-signed
 Display  3840x2160 @ 152 Hz, 12 bpc, RGB
-Patch    v3 — three sites in trainLinkOptimized
-Boot     testsigning = Yes  →  Test Mode watermark
+G-Sync   enabled (DRS backup in drs-backup/)
+Boot     testsigning = No, nointegritychecks = No — no watermark
 ```
 
-**v3 on 610.88 is the only patch set that has ever produced a working 152 Hz.**
-Measured cold-boot results: v1 `0/2`, v2 `6/8`, v3 `1/1` (link held ~5 h). A larger v3
-sample is still being collected — one successful boot is not a stability proof.
+**The v3 patch was reverted after it caused a hard system freeze.** Details below.
+
+## v3 is unsafe on mode switches
+
+v3 made 152 Hz available and passed an initial cold-boot sample (v1 `0/2`, v2 `6/8`,
+v3 `1/1`, link held ~5 h). It was then reverted after this sequence, reproduced on the
+test machine:
+
+```
+19:03:50  nvlddmkm  Error  id=14   \Device\Video20
+          CMDre 00000000 00000200 00000140 00000005 00000001
+19:04:43  system stops responding
+19:05:35  Kernel-Power id=41 "rebooted without cleanly shutting down"
+```
+
+Supporting evidence that this was a **hard hang, not a bugcheck**:
+
+| Signal | Result |
+|---|---|
+| Minidump directory | empty |
+| `MEMORY.DMP` | absent |
+| WHEA errors | none |
+| TDR (`Display` id=4101) | none in 7 days |
+| LiveKernelReports | empty |
+
+So the kernel never reached `KeBugCheckEx` — the display driver stalled while holding GPU
+engine state, during a mode switch.
+
+**Mechanism.** All three v3 sites sit inside `trainLinkOptimized` and NOP out early-outs
+that skip training. With them patched, every attach runs the full training sequence. At
+152 Hz 12 bpc the link needs DSC ≈ 2.2:1, i.e. almost no margin; if the sink's DSC
+decoder is not ready yet, the AUX transactions inside training fail and the driver hangs
+on the error path.
+
+**Do not apply v3 if you switch display modes frequently.** Stock 610.88 plus G-Sync
+does not exhibit this.
 
 ## The problem
 
@@ -62,11 +95,11 @@ before writing.
 
 ### 610.88 — the working line
 
-| Version | Sites patched | Cold-boot result |
-|---|---|---|
-| v1 | `0x46E4A` | 0 / 2 |
-| v2 | v1 + `0x4757E` | 6 / 8 |
-| **v3** | v2 + `0x46F0E` | **1 / 1, link held ~5 h** |
+| Version | Sites patched | Cold-boot result | Verdict |
+|---|---|---|---|
+| v1 | `0x46E4A` | 0 / 2 | ineffective |
+| v2 | v1 + `0x4757E` | 6 / 8 | partial |
+| v3 | v2 + `0x46F0E` | 1 / 1, link held ~5 h | **unsafe — hard freeze on mode switch** |
 
 ### 577.00 — every attempt failed
 
@@ -116,9 +149,12 @@ by themselves.
 
 ## Known limitations
 
-- **v3 sample size is small** (1 cold boot). Repeated boots are still being measured.
-- **`testsigning` watermark** on the desktop — unavoidable while the driver is
-  self-signed.
+- **v3 hard-freezes the system on display-mode switches** (nvlddmkm id=14 → no bugcheck,
+  no dump). Do not use it. Stock + G-Sync is the supported configuration.
+- **Cold boot may still lose the DSC modes** on stock 610.88; power-cycling the monitor
+  restores them.
+- **`testsigning` watermark** is only a cost if you do patch — the stock configuration
+  needs neither `testsigning` nor a watermark.
 - **Occasional flicker** at 4K152 12 bpc has been reported on this hardware with other
   driver builds; not observed with v3 so far.
 - **Offsets are build-specific.** Any driver change invalidates them.

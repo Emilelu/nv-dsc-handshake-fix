@@ -124,7 +124,7 @@
         ]
       },
       "marketing_version": "610.88",
-      "status": "v3 is the working set (1/1 cold boot, link held ~5 h; larger sample pending). Use v3. v1/v2 retained for reference.",
+      "status": "v3 is UNSAFE — it caused a hard system freeze on a display-mode switch (nvlddmkm event 14 on \\Device\\Video20, then Kernel-Power 41; no minidump, no TDR, no WHEA, so the kernel never bugchecked). v1 ineffective, v2 partial (6/8). CURRENT CONFIGURATION IS STOCK 610.88 + G-Sync, no patch, no testsigning.",
       "expected_hashes": {
         "original": "412cb552e064341dc5f43b2772563b89",
         "v1_unsigned": null,

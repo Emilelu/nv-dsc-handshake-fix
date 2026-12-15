@@ -187,3 +187,40 @@ notifyLongPulseInternal: DP> Re-enabling previously enabled zombie VRR monitor
 Every VRR re-enablement reconfigures the DP link, including the DSC handshake — the retry
 loop the plain DSC path lacks. It is not a complete fix: DSC modes can still disappear on
 a cold boot and need a monitor power-cycle. Details: [`docs/G-SYNC.md`](docs/G-SYNC.md).
+
+## v3 freeze: why forcing full training is dangerous
+
+v3 NOPs three early-outs inside `trainLinkOptimized` so that every attach runs the full
+training sequence. On the test machine this eventually produced a **hard hang** during a
+display-mode switch:
+
+```
+19:03:50  nvlddmkm Error id=14  \Device\Video20
+          CMDre 00000000 00000200 00000140 00000005 00000001
+19:04:43  system unresponsive
+19:05:35  Kernel-Power 41
+```
+
+No minidump, no `MEMORY.DMP`, no WHEA, no TDR (Display 4101) — the kernel never reached
+`KeBugCheckEx`. That signature means the stall happened in the display driver's own
+error path while it still held GPU engine state, i.e. inside the driver, not in the
+scheduler.
+
+Why the patched paths are the likely cause:
+
+- `0x4664A` (`Skipping redundant LT.`) exists precisely to avoid retraining a link that is
+  already good. Removing it makes every attach retrain.
+- `0x46D7E` gates the `forceTrain` fallback on `[rbx+0x388]`. NOPing it changes which
+  training variant runs.
+- `0x4670E` lets `enableFlush()` success short-circuit to completion. NOPing it forces the
+  long path even when the flush already succeeded.
+
+At 152 Hz 12 bpc the link runs DSC at ≈2.2:1, so the AUX timing budget during training is
+tight. If the sink's DSC decoder is mid-reset when a retrain starts, the AUX transaction
+fails; the patched code has removed the cheap exits that would otherwise abandon the
+attempt and fall back.
+
+**Conclusion:** the early-outs are load-bearing for robustness, not just a fast path.
+Any future patch must preserve a working failure path, and must be validated across
+repeated mode switches — not only across cold boots. Cold-boot success alone (the v3
+`1/1` sample) says nothing about switch stability.

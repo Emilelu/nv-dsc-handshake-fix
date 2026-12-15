@@ -1,0 +1,8 @@
+﻿[15:17:28] active display devices: 1 -> \\.\DISPLAY21
+[15:17:28]   \\.\DISPLAY21  current=3840x2160@152/32bpp  total modes=378  4K modes=6
+[15:17:29]       3840x2160 Hz options: 50, 59, 60, 100, 120, 152
+[19:28:21] active display devices: 1 -> \\.\DISPLAY6
+[19:28:21]   \\.\DISPLAY6  current=3840x2160@152/32bpp  total modes=378  4K modes=6
+[19:28:21]       3840x2160 Hz options: 50, 59, 60, 100, 120, 152
+[19:28:23] target=\\.\DISPLAY6  wanted=152Hz  current=3840x2160@152/32bpp  active screens=1
+[19:28:23] SUCCESS  \\.\DISPLAY6 already at 152Hz
