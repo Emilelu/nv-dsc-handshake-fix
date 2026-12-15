@@ -121,10 +121,36 @@
             "patched": "909090909090",
             "description": "jne rel32 -> nop x6: always run the verification/retry path after enableFlush"
           }
+        ],
+        "v4": [
+          {
+            "name": "getDSCSupport_retry_hook",
+            "rva": "0x519E7",
+            "file_offset": "0x511E7",
+            "original": "4C8D8B44030000",
+            "patched": "E9171BCA009090",
+            "description": "redirect the getDSCSupport AUX-read failure branch into a retry cave (replaces \"lea r9,[rbx+0x344]\" with jmp cave + 2 nops)"
+          },
+          {
+            "name": "cave_retry_loop",
+            "rva": "0xCF3503",
+            "file_offset": "0xCF2D03",
+            "original": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+            "patched": "c644243008B9E8030000FF15ED5A1100488BCBBA600000004C8D44244841B901000000FF158C65110084C00F855FFFFFFFEE4C243075CE48FFFFFF",
+            "description": "60-byte cave: counter at [rsp+0x30]=8; loop { KeStallExecutionProcessor(1000us); rcx=rbx; edx=0x60; r8=&[rsp+0x48]; r9d=1; call AUX; test al,al; jnz ok; dec [rsp+0x30]; jnz loop } ; jmp fail-stub. No push/pop: rsp must stay identical because [rsp+0x20]/[rsp+0x28] hold arg5/arg6."
+          },
+          {
+            "name": "cave_exit_stubs",
+            "rva": "0xCF3487",
+            "file_offset": "0xCF2C87",
+            "original": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+            "patched": "4C8D8B44030000E95BE535FFE92BE535FF",
+            "description": "17-byte cave: fail stub restores lea r9,[rbx+0x344] then jmp 0x519EE; ok stub jmps 0x519C3 (the original success path). Never fakes success."
+          }
         ]
       },
       "marketing_version": "610.88",
-      "status": "v3 is UNSAFE — it caused a hard system freeze on a display-mode switch (nvlddmkm event 14 on \\Device\\Video20, then Kernel-Power 41; no minidump, no TDR, no WHEA, so the kernel never bugchecked). v1 ineffective, v2 partial (6/8). CURRENT CONFIGURATION IS STOCK 610.88 + G-Sync, no patch, no testsigning.",
+      "status": "v4 is the current candidate. It retries the getDSCSupport DPCD 0x60 AUX read up to 8 times, 1 ms apart, and otherwise leaves the code path untouched — no training fast-path is removed. Mode-switch test 6/6 clean (v3 froze the machine on this test). Cold-boot validation pending. v3 is UNSAFE (hard freeze, nvlddmkm id=14). v1 ineffective, v2 partial.",
       "expected_hashes": {
         "original": "412cb552e064341dc5f43b2772563b89",
         "v1_unsigned": null,

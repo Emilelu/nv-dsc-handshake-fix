@@ -21,11 +21,71 @@ corrected 2026-12-15.)
 ## Current configuration
 
 ```
-Driver   610.88 (32.0.16.1088) — STOCK, unpatched, WHQL-signed
+Driver   610.88 (32.0.16.1088) + v4 patch
 Display  3840x2160 @ 152 Hz, 12 bpc, RGB
-G-Sync   enabled (DRS backup in drs-backup/)
-Boot     testsigning = No, nointegritychecks = No — no watermark
+Patch    v4 — retries the getDSCSupport DPCD 0x60 AUX read
+Boot     testsigning = Yes  →  Test Mode watermark
 ```
+
+**v4 is the current candidate.** It targets the actual cold-boot gate: the DSC capability
+probe. Unlike v3 it does not remove any fast path — it only adds a retry on the failure
+branch. Mode-switch stress (6 rounds of 60↔152) passes without a hang; v3 froze the
+machine on the same test. Cold-boot validation is still pending.
+
+## v4 — retrying the DSC capability probe
+
+`DisplayPort::DeviceImpl::getDSCSupport` (`0x51950`–`0x51AC6`) reads **DPCD 0x00060**
+(`DSC_CAPABILITY`) exactly once:
+
+```
+0x5198E  mov edx, 0x60            ; DPCD 0x60
+0x519B9  call [AUX read]
+0x519BF  test eax, eax
+0x519C1  jne  0x519E7             ; failure -> log and give up, no retry
+```
+
+On success it sets `[dev+0x409]` / `[dev+0x40C]` from bits 0 and 1 of the capability byte,
+then `[dev+0x408] = OR of the two`, and returns that bool. On failure the flags stay 0, so
+the driver concludes the sink has no DSC and **never enumerates 100/120/152 Hz**.
+`setDscEnable` is never reached — which is why patching it (v9/v10 on 577) could not help
+a cold boot.
+
+v4 redirects the failure branch into a cave that retries the AUX read:
+
+```
+0x519E7  lea r9,[rbx+0x344]      ->  jmp 0x140CF3503 + nop nop
+
+Cave @ 0x140CF3503 (60 of 61 bytes):
+  mov byte [rsp+0x30], 8          ; counter, in an unused stack slot
+loop:
+  mov ecx, 1000
+  call [KeStallExecutionProcessor]; 1 ms settle
+  mov rcx, rbx                    ; device
+  mov edx, 0x60                   ; DPCD DSC_CAPABILITY again
+  lea r8, [rsp+0x48]
+  mov r9d, 1
+  call [AUX read]
+  test al, al
+  jnz ok
+  dec byte [rsp+0x30]
+  jnz loop
+  jmp fail
+
+Cave @ 0x140CF3487 (17 of 57 bytes):
+fail: lea r9,[rbx+0x344]; jmp 0x519EE   ; original failure path
+ok:   jmp 0x519C3                        ; original success path
+```
+
+Design constraints worth keeping if this is ever reworked:
+
+- **No `push`/`pop`.** `rsp` must stay exactly as the function left it, because
+  `[rsp+0x20]` and `[rsp+0x28]` hold argument 5 and argument 6 for the AUX call.
+- **The counter lives in `[rsp+0x30]`**, an unused slot in the 0x90-byte frame.
+- **Every retry re-establishes `rcx`, `rdx`, `r8`, `r9`** — the AUX call clobbers them.
+- **Failure still takes the original path.** Success is never faked; that was the mistake
+  behind the 577 v7/v8 attempts.
+
+## v3 — why it was unsafe
 
 **The v3 patch was reverted after it caused a hard system freeze.** Details below.
 
@@ -95,11 +155,12 @@ before writing.
 
 ### 610.88 — the working line
 
-| Version | Sites patched | Cold-boot result | Verdict |
+| Version | Sites patched | Result | Verdict |
 |---|---|---|---|
-| v1 | `0x46E4A` | 0 / 2 | ineffective |
-| v2 | v1 + `0x4757E` | 6 / 8 | partial |
-| v3 | v2 + `0x46F0E` | 1 / 1, link held ~5 h | **unsafe — hard freeze on mode switch** |
+| v1 | `0x46E4A` | 0 / 2 cold boots | ineffective |
+| v2 | v1 + `0x4757E` | 6 / 8 cold boots | partial |
+| v3 | v2 + `0x46F0E` | 1 / 1 cold boot, ~5 h | **unsafe — hard freeze on mode switch** |
+| **v4** | `getDSCSupport` AUX retry | 6 / 6 mode switches clean | **current candidate** |
 
 ### 577.00 — every attempt failed
 
