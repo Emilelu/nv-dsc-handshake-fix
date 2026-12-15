@@ -155,10 +155,11 @@ because of size:
 ```
 binaries/
   nvlddmkm.sys.610.88.orig       original 610.88, MD5 412cb552…
-  nvlddmkm.sys.610.88.v3         patched + signed, MD5 a519f91a…
+  nvlddmkm.sys.610.88.v2         patched + signed, MD5 0430c994… (6/8 cold boots)
+  nvlddmkm.sys.610.88.v3         patched + signed, MD5 a519f91a… (the working set)
   LocalDSCFix.cer                the code-signing certificate
   577-reference/
-    nvlddmkm.sys.577.00.orig     original 577.00, MD5 09697fb0…
+    nvlddmkm.sys.577.00.orig     original 577.00, MD5 09697fb0… (reference only)
 drs-backup/                      NVIDIA DRS database with G-Sync enabled
   nvdrsdb0.bin  nvdrsdb1.bin  nvdrssel.bin
 tools/                           apply/verify + deploy + diagnostics
