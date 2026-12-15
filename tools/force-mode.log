@@ -51,3 +51,9 @@
 [19:43:13] active display devices: 1 -> \\.\DISPLAY11
 [19:43:13]   \\.\DISPLAY11  current=3840x2160@152/32bpp  total modes=378  4K modes=6
 [19:43:13]       3840x2160 Hz options: 50, 59, 60, 100, 120, 152
+[19:46:12] active display devices: 1 -> \\.\DISPLAY16
+[19:46:12]   \\.\DISPLAY16  current=3840x2160@152/32bpp  total modes=378  4K modes=6
+[19:46:12]       3840x2160 Hz options: 50, 59, 60, 100, 120, 152
+[20:00:44] active display devices: 1 -> \\.\DISPLAY16
+[20:00:44]   \\.\DISPLAY16  current=3840x2160@152/32bpp  total modes=378  4K modes=6
+[20:00:44]       3840x2160 Hz options: 50, 59, 60, 100, 120, 152

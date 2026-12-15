@@ -147,10 +147,21 @@
             "patched": "4C8D8B44030000E95BE535FFE92BE535FF",
             "description": "17-byte cave: fail stub restores lea r9,[rbx+0x344] then jmp 0x519EE; ok stub jmps 0x519C3 (the original success path). Never fakes success."
           }
+        ],
+        "v6": [
+          {
+            "name": "getDSCSupport_inplace_retry",
+            "rva": "0x519E7",
+            "file_offset": "0x511E7",
+            "original_length": 158,
+            "patched_length": 96,
+            "patched": "C644243008C644244000C744244800000000C7442444000000004C8D44244041B901000000488BCBBA60000000488B03488B80B0010000FF159480DB0085C00F8405000000E992FFFFFFB9E8030000FF15C475DB00FE4C243075AAE93E000000",
+            "description": "in-place retry loop for the DPCD 0x60 DSC_CAPABILITY AUX read. Replaces the 158-byte failure-log block (version-string formatting) inside getDSCSupport, so the code stays inside the .pdata range and unwind stays valid. Counter lives in [rsp+0x30] (unused by the function). rax is reloaded from [rbx]+0x1b0 before each AUX call because the CFG thunk at 0x140cf32b0 is \"jmp rax\". Output buffers [rsp+0x40]/0x44/0x48 are re-zeroed each iteration. Success jumps to 0x519C3 (original capability decode); 8 failures jump to 0x51A85 (original merge, flags stay 0 => returns false). No push/pop: [rsp+0x20]/[rsp+0x28] hold arg5/arg6. Cost: the \"DSC Support AUX READ failed for %s!\" log is no longer emitted."
+          }
         ]
       },
       "marketing_version": "610.88",
-      "status": "v4 is the current candidate. It retries the getDSCSupport DPCD 0x60 AUX read up to 8 times, 1 ms apart, and otherwise leaves the code path untouched — no training fast-path is removed. Mode-switch test 6/6 clean (v3 froze the machine on this test). Cold-boot validation pending. v3 is UNSAFE (hard freeze, nvlddmkm id=14). v1 ineffective, v2 partial.",
+      "status": "v6 is the current candidate (UNTESTED). It retries the getDSCSupport DPCD 0x60 AUX read up to 8 times, 1 ms apart, in place inside the function. It does not remove any training fast path (v3 did, and froze the machine) and needs no external code cave (v5 did, and had no unwind info). v1 ineffective, v2 partial, v3 UNSAFE, v4 broken (rax not reloaded), v5 rejected (no unwind). STOCK 610.88 + G-Sync is the currently installed, working configuration.",
       "expected_hashes": {
         "original": "412cb552e064341dc5f43b2772563b89",
         "v1_unsigned": null,
