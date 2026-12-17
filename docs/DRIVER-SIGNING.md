@@ -1,6 +1,6 @@
 # Driver signing notes
 
-Current configuration: **610.88 + v3 patch, self-signed, `testsigning = Yes`.**
+Current configuration: **stock 610.88 (WHQL), `testsigning = No`, no watermark.**
 The desktop therefore shows the **Test Mode** watermark. Nothing in this document
 removes that watermark; it explains the mechanics and what was measured.
 

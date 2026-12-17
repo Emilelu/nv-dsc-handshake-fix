@@ -1,6 +1,9 @@
 # Installation
 
-Target configuration: **610.88 + v3 patch**, 3840×2160 @ 152 Hz, 12 bpc, RGB.
+**No patch set is currently in use.** The machine runs stock 610.88 plus G-Sync
+(3840×2160 @ 152 Hz, 12 bpc, RGB, `testsigning = No`). The steps below document the
+patch route that was tried and rejected — see the README patch table. They are kept
+only so that a future attempt does not repeat the same mistakes.
 
 ## Prerequisites
 

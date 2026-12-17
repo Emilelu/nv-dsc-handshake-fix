@@ -38,7 +38,7 @@ was still only 50/59/60 — and there was **no nvlddmkm event at all**, meaning 
 did not error out; it returned successfully with a capability byte whose DSC bits were 0.
 Retrying a read that already succeeds changes nothing. Rolled back to stock.
 
-## v4 — retrying the DSC capability probe
+## v4/v5/v6 — the getDSCSupport retry line (all failed)
 
 `DisplayPort::DeviceImpl::getDSCSupport` (`0x51950`–`0x51AC6`) reads **DPCD 0x00060**
 (`DSC_CAPABILITY`) exactly once:
@@ -90,6 +90,14 @@ Design constraints worth keeping if this is ever reworked:
 - **Every retry re-establishes `rcx`, `rdx`, `r8`, `r9`** — the AUX call clobbers them.
 - **Failure still takes the original path.** Success is never faked; that was the mistake
   behind the 577 v7/v8 attempts.
+
+What went wrong afterwards: **v4** only changed the failure branch, but never reloaded
+`rax` before the CFG thunk (`0x140cf32b0` is `jmp rax`) and pointed `r8` at the wrong
+stack slot (`0x48` instead of `0x40`). **v5** retried from the two call sites instead —
+rejected because the cave sits outside `.pdata` (no unwind info, and `getDSCSupport` has
+an exception handler). **v6** went back inside the function, fixed `rax`/`r8`/buffer
+zeroing, and retried the DPCD 0x60 AUX read 8×1 ms — applied, rebooted, **still 50/59/60
+and no nvlddmkm event**, which means the AUX read succeeded and the sink reported DSC=0.
 
 ## v3 — why it was unsafe
 
@@ -261,9 +269,9 @@ because of size:
 
 ```
 binaries/
-  nvlddmkm.sys.610.88.orig       original 610.88, MD5 412cb552…
-  nvlddmkm.sys.610.88.v2         patched + signed, MD5 0430c994… (6/8 cold boots)
-  nvlddmkm.sys.610.88.v3         patched + signed, MD5 a519f91a… (the working set)
+  nvlddmkm.sys.610.88.orig       original 610.88, MD5 412cb552… — the only binary needed to
+                                 restore the stock driver (patch sets are rebuilt with
+                                 tools/apply_patch.py from patches/patch-definitions.json)
   LocalDSCFix.cer                the code-signing certificate
   577-reference/
     nvlddmkm.sys.577.00.orig     original 577.00, MD5 09697fb0… (reference only)

@@ -5,3 +5,5 @@ drs-backup/
 *.sys.orig
 *.sys.v*
 *.cer
+# runtime logs
+tools/force-mode.log
