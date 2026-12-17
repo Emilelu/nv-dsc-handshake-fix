@@ -286,3 +286,25 @@ Constraints that matter:
 
 Measured: 6/6 rounds of 60↔152 mode switching with no hang. v3, by contrast, froze the
 machine on the same operation. Cold-boot statistics are still being collected.
+
+## v6 outcome: the AUX read is not failing
+
+v6 (in-place retry of the `getDSCSupport` DPCD 0x60 AUX read, 8 attempts 1 ms apart) was
+applied, and the machine was rebooted. Result: the mode list was still `50/59/60`, and
+**no nvlddmkm event was logged at all**.
+
+That absence is the important part. The retry only runs when the AUX call returns a
+non-zero status. No event, no error status: `getDSCSupport` returned normally and the
+capability byte's DSC bits (bit 0 / bit 1) were simply **0**.
+
+So on a cold boot the sink answers the DSC capability read with "no DSC support", then
+later (after a re-plug / power-cycle) answers "yes". The driver's single read is not a
+missed-retry problem — retrying the same query returns the same 0 until the sink's state
+changes. That state change is driven by HPD / monitor power, not by anything the driver
+can wait out inside `getDSCSupport`.
+
+**This closes the 610.88 patch line.** Remaining levers are on the monitor side
+(power-cycle / re-plug) or in a driver change that re-probes DSC after HPD without
+re-enumerating — not a byte patch.
+
+v6 was rolled back to stock 610.88 (`412cb552…`), `testsigning` off.

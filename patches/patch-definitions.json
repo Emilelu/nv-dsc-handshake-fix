@@ -161,7 +161,7 @@
         ]
       },
       "marketing_version": "610.88",
-      "status": "v6 is the current candidate (UNTESTED). It retries the getDSCSupport DPCD 0x60 AUX read up to 8 times, 1 ms apart, in place inside the function. It does not remove any training fast path (v3 did, and froze the machine) and needs no external code cave (v5 did, and had no unwind info). v1 ineffective, v2 partial, v3 UNSAFE, v4 broken (rax not reloaded), v5 rejected (no unwind). STOCK 610.88 + G-Sync is the currently installed, working configuration.",
+      "status": "ALL SETS FAILED on cold boot. v1 0/2, v2 6/8, v3 1/1 then HARD FREEZE on a mode switch (nvlddmkm id=14, no bugcheck/dump) — do not use. v4 broken (rax not reloaded before the CFG thunk that does jmp rax). v5 rejected (cave outside .pdata, no unwind info). v6 retried the getDSCSupport DPCD 0x60 AUX read 8x1ms in place: after reboot the mode list was still 50/59/60 and there was NO nvlddmkm event — the AUX read succeeds; the sink reports DSC=0 at cold boot. Retrying is pointless. CURRENT STATE: stock 610.88 + G-Sync, testsigning=No.",
       "expected_hashes": {
         "original": "412cb552e064341dc5f43b2772563b89",
         "v1_unsigned": null,

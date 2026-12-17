@@ -21,16 +21,22 @@ corrected 2026-12-15.)
 ## Current configuration
 
 ```
-Driver   610.88 (32.0.16.1088) + v4 patch
+Driver   610.88 (32.0.16.1088) — STOCK, unpatched, WHQL-signed
 Display  3840x2160 @ 152 Hz, 12 bpc, RGB
-Patch    v4 — retries the getDSCSupport DPCD 0x60 AUX read
-Boot     testsigning = Yes  →  Test Mode watermark
+G-Sync   enabled (DRS backup in drs-backup/)
+Boot     testsigning = No, nointegritychecks = No — no watermark
 ```
 
-**v4 is the current candidate.** It targets the actual cold-boot gate: the DSC capability
-probe. Unlike v3 it does not remove any fast path — it only adds a retry on the failure
-branch. Mode-switch stress (6 rounds of 60↔152) passes without a hang; v3 froze the
-machine on the same test. Cold-boot validation is still pending.
+**No patch set is in use.** Every driver patch attempted (v1-v6 on 610.88, v1-v10 on
+577.00) has been reverted. What works is stock 610.88 plus G-Sync: 152 Hz appears after a
+re-plug / monitor power-cycle, and is stable while the link stays up; the loss only happens
+on a cold boot.
+
+**v6 was the last attempt and it failed on cold boot.** It was built on the theory that
+`getDSCSupport`'s DPCD 0x60 AUX read fails and needs a retry. After reboot the mode list
+was still only 50/59/60 — and there was **no nvlddmkm event at all**, meaning the AUX read
+did not error out; it returned successfully with a capability byte whose DSC bits were 0.
+Retrying a read that already succeeds changes nothing. Rolled back to stock.
 
 ## v4 — retrying the DSC capability probe
 
@@ -155,12 +161,18 @@ before writing.
 
 ### 610.88 — the working line
 
-| Version | Sites patched | Result | Verdict |
+| Version | What it did | Result | Verdict |
 |---|---|---|---|
 | v1 | `0x46E4A` | 0 / 2 cold boots | ineffective |
 | v2 | v1 + `0x4757E` | 6 / 8 cold boots | partial |
 | v3 | v2 + `0x46F0E` | 1 / 1 cold boot, ~5 h | **unsafe — hard freeze on mode switch** |
-| **v4** | `getDSCSupport` AUX retry | 6 / 6 mode switches clean | **current candidate** |
+| v4 | code cave around `getDSCSupport`'s AUX failure branch | — | **broken**: `rax` not reloaded; the CFG thunk is `jmp rax` |
+| v5 | retry the whole `getDSCSupport` call from both call sites | — | **rejected**: cave is outside `.pdata`, no unwind info |
+| v6 | in-place retry of the DPCD 0x60 AUX read (8 × 1 ms) | **cold boot still 50/59/60, no nvlddmkm error** | **failed** — the read succeeds, the sink reports DSC=0 |
+
+**Conclusion: the 610.88 patch line is closed.** The cold-boot gate is not a failed AUX
+read — it is the capability byte saying "no DSC" until the sink is ready. That is a sink
+state issue reached over HPD, not something a retry inside the driver can fix.
 
 ### 577.00 — every attempt failed
 
@@ -210,16 +222,14 @@ by themselves.
 
 ## Known limitations
 
+- **Cold boot loses the DSC modes** on stock 610.88; power-cycling the monitor (or
+  re-plugging the DP cable) restores 152 Hz.
 - **v3 hard-freezes the system on display-mode switches** (nvlddmkm id=14 → no bugcheck,
-  no dump). Do not use it. Stock + G-Sync is the supported configuration.
-- **Cold boot may still lose the DSC modes** on stock 610.88; power-cycling the monitor
-  restores them.
-- **`testsigning` watermark** is only a cost if you do patch — the stock configuration
-  needs neither `testsigning` nor a watermark.
-- **Occasional flicker** at 4K152 12 bpc has been reported on this hardware with other
-  driver builds; not observed with v3 so far.
+  no dump). Do not use it.
+- **No patch is applied** — the machine runs stock WHQL 610.88, `testsigning = No`, no
+  watermark.
 - **Offsets are build-specific.** Any driver change invalidates them.
-- If Windows Update reinstalls the driver package, the patch is lost.
+- If Windows Update reinstalls the driver package, any future patch is lost.
 
 ## Feedback to NVIDIA
 
