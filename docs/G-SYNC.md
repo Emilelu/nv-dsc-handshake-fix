@@ -1,10 +1,10 @@
 # G-Sync and the DSC handshake (577.00 observation)
 
-> **Not part of the current configuration.** The recommended setup is 610.88 + v3
-> (see README). This page records what was observed on **577.00**, where no patch worked
-> and G-Sync was the only way to get 152 Hz at all. It is kept because it explains the
-> mechanism — the VRR layer contains the retry loop the DSC path lacks — and because it is
-> a fallback if the patched 610.88 route ever becomes unusable.
+> **Not part of the current configuration.** The current setup is 610.88 + v8 (see
+> README). This page records what was observed on **577.00**, where no patch worked and
+> G-Sync was the only way to get 152 Hz at all. It is kept because it explains the
+> mechanism — the VRR layer contains the retry loop the DSC path lacks — and because
+> G-Sync is still the fallback on stock 610.88.
 
 ## Observation (577.00)
 
