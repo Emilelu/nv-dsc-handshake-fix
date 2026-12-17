@@ -242,7 +242,7 @@ worse. They are retained in the definitions file for reference only.
 **Do not apply any 577 patch set.** The cold-boot gate on 577 is not `setDscEnable`; see
 [`analysis/reverse-engineering.md`](analysis/reverse-engineering.md).
 
-## Install (stock 610.88 + G-Sync)
+## Install (610.88 + v8)
 
 Full steps: [`docs/INSTALL.md`](docs/INSTALL.md). Short form:
 
@@ -250,12 +250,15 @@ Full steps: [`docs/INSTALL.md`](docs/INSTALL.md). Short form:
 pnputil /add-driver "<extract>\Display.Driver\nvltsi.inf" /install   # 610.88
 pnputil /add-driver "<extract>\HDAudio\nvhda.inf" /install           # monitor audio
 Add-AppxPackage "<extract>\Display.Driver\NVCPL\*.appx"            # control panel
+# then the v8 patch: sign + replace the .sys (see docs/INSTALL.md steps 4-7)
 ```
 
 Then enable G-Sync in NVIDIA Control Panel and set 3840×2160 @ 152 Hz, 12 bpc, RGB.
-There is no patching step in the supported configuration. The patch route (sign + replace
-with `tools/replace-driver.ps1` / `deploy/apply-in-pe.bat`) is documented for reference
-only — every set failed.
+The compile-time file `binaries/nvlddmkm.sys.610.88.v8` is the signed, ready-to-use
+patch; `patches/patch-definitions.json` describes the two edits.
+
+**Fallback (no patch):** stock 610.88 + G-Sync. 152 Hz works after a re-plug /
+power-cycle; the cold boot may lose the DSC modes. No `testsigning`, no watermark.
 
 - Do **not** run the NVIDIA installer with `/clean` — it removes the existing driver
   first and can leave the machine with no display driver.
@@ -318,9 +321,9 @@ because of size:
 
 ```
 binaries/
-  nvlddmkm.sys.610.88.orig       original 610.88, MD5 412cb552… — the only binary needed to
-                                 restore the stock driver (patch sets are rebuilt with
-                                 tools/apply_patch.py from patches/patch-definitions.json)
+  nvlddmkm.sys.610.88.orig       original 610.88, MD5 412cb552… — stock / rollback source
+  nvlddmkm.sys.610.88.v7         signed v7 (link-toggled gate NOP only), MD5 25959544…
+  nvlddmkm.sys.610.88.v8         signed v8 (v7 + forced DSC capability), MD5 8ba1784f…
   LocalDSCFix.cer                the code-signing certificate
   577-reference/
     nvlddmkm.sys.577.00.orig     original 577.00, MD5 09697fb0… (reference only)
@@ -329,9 +332,9 @@ drs-backup/                      NVIDIA DRS database with G-Sync enabled
 tools/                           apply/verify + deploy + diagnostics
 ```
 
-Driver installers are **not** stored here; they live in
-`D:\Files\System\Windows\Drivers\` (610.88) and
-`D:\Files\System\c-relocated\drv577\` (577.00).
+The 610.88 installer is **not** stored here; it lives in
+`D:\Files\System\Windows\Drivers\610.88-notebook-win10-win11-64bit-international-nsd-dch-whql.exe`.
+(The 577.00 installer was removed in the 2026-12-15 cleanup.)
 
 Diagnostic helpers in `tools/` beyond the patch/deploy scripts:
 `loop-test3.ps1` (60↔152 cycle test), `soft-replug2.ps1` (disable/enable the monitor
