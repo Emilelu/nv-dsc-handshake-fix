@@ -158,16 +158,44 @@
             "patched": "C644243008C644244000C744244800000000C7442444000000004C8D44244041B901000000488BCBBA60000000488B03488B80B0010000FF159480DB0085C00F8405000000E992FFFFFFB9E8030000FF15C475DB00FE4C243075AAE93E000000",
             "description": "in-place retry loop for the DPCD 0x60 DSC_CAPABILITY AUX read. Replaces the 158-byte failure-log block (version-string formatting) inside getDSCSupport, so the code stays inside the .pdata range and unwind stays valid. Counter lives in [rsp+0x30] (unused by the function). rax is reloaded from [rbx]+0x1b0 before each AUX call because the CFG thunk at 0x140cf32b0 is \"jmp rax\". Output buffers [rsp+0x40]/0x44/0x48 are re-zeroed each iteration. Success jumps to 0x519C3 (original capability decode); 8 failures jump to 0x51A85 (original merge, flags stay 0 => returns false). No push/pop: [rsp+0x20]/[rsp+0x28] hold arg5/arg6. Cost: the \"DSC Support AUX READ failed for %s!\" log is no longer emitted."
           }
+        ],
+        "v7": [
+          {
+            "name": "assessLink_force_dsc_read",
+            "rva": "0x31C96",
+            "file_offset": "0x31496",
+            "original": "0F8468040000",
+            "patched": "909090909090",
+            "description": "NOP the je after `cmp byte [rsp+0x60],0` in assessLink: always run the DSC-caps read block. Without it the block runs only after an HPD long pulse has set [dev+0x4f8]=1 (notifyLongPulseInternal), which makes [rsp+0x60] |= 1 at 0x1400310f2."
+          }
+        ],
+        "v8": [
+          {
+            "name": "assessLink_force_dsc_read",
+            "rva": "0x31C96",
+            "file_offset": "0x31496",
+            "original": "0F8468040000",
+            "patched": "909090909090",
+            "description": "same as v7"
+          },
+          {
+            "name": "getDSCSupport_force_cap",
+            "rva": "0x519C3",
+            "file_offset": "0x511C3",
+            "original": "0FB6442440",
+            "patched": "B803000000",
+            "description": "movzx eax,byte [rsp+0x40] -> mov eax,3: forces the two DSC capability bits (test al,1 / test al,2) so [dev+0x409], [dev+0x40C] and [dev+0x408] are set and getDSCSupport returns true regardless of what DPCD 0x60 answered."
+          }
         ]
       },
       "marketing_version": "610.88",
-      "status": "ALL SETS FAILED on cold boot. v1 0/2, v2 6/8, v3 1/1 then HARD FREEZE on a mode switch (nvlddmkm id=14, no bugcheck/dump) — do not use. v4 broken (rax not reloaded before the CFG thunk that does jmp rax). v5 rejected (cave outside .pdata, no unwind info). v6 retried the getDSCSupport DPCD 0x60 AUX read 8x1ms in place: after reboot the mode list was still 50/59/60 and there was NO nvlddmkm event — the AUX read succeeds; the sink reports DSC=0 at cold boot. Retrying is pointless. CURRENT STATE: stock 610.88 + G-Sync, testsigning=No.",
+      "status": "CURRENT: v8 (applied 2026-12-18 02:54). Cold boots: 152 on 2/2 so far. v8 = v7 + forced DSC capability byte. v7 alone: 1/2 cold boots (152 then 60). History: v1 0/2; v2 6/8; v3 1/1 then HARD FREEZE on a mode switch (do not use); v4 broken (rax not reloaded); v5 rejected (no unwind info); v6 retried the AUX read 8x1ms and failed (the read succeeds; the capability byte reads 0). Current machine: testsigning=Yes, Test Mode watermark.",
       "expected_hashes": {
         "original": "412cb552e064341dc5f43b2772563b89",
-        "v1_unsigned": null,
-        "v2_unsigned": null,
-        "v3_unsigned": "f086ea9244a1c82380e700944a97bbfd",
-        "v3_signed_with_LocalDSCFix": "a519f91a4da9abf8c5f8794bb4300c4a"
+        "v7_unsigned": "ac6758df8410bcdace9e911f823e14f8",
+        "v7_signed": "259595445244ba40ef5c5b71e4a305ab",
+        "v8_unsigned": "e32bf41ed5e51b0ed6856350dc3510bf",
+        "v8_signed": "8ba1784f4a6a8ae00ea92c32048d0ef8"
       },
       "hash_note": "Signing changes the file hash, so the patched-but-unsigned and signed hashes differ. apply_patch.py output for v3 is f086ea92…; after signtool it becomes a519f91a…"
     },

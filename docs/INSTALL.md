@@ -1,9 +1,12 @@
 # Installation
 
-**No patch set is currently in use.** The machine runs stock 610.88 plus G-Sync
-(3840×2160 @ 152 Hz, 12 bpc, RGB, `testsigning = No`). The steps below document the
-patch route that was tried and rejected — see the README patch table. They are kept
-only so that a future attempt does not repeat the same mistakes.
+**Current configuration: 610.88 + v8 patch** (3840×2160 @ 152 Hz, 12 bpc, RGB,
+`testsigning = Yes`, Test Mode watermark). v8 = v7 (NOP the "link toggled" gate in
+`assessLink`) + forcing the DSC capability byte (`mov eax,3` at `0x1400519c3`).
+Sample: 2 / 2 cold boots so far.
+
+The alternate — stock 610.88 plus G-Sync, no patch, no watermark — is the fallback.
+On stock the cold boot may lose the DSC modes (power-cycle the monitor restores them).
 
 ## Prerequisites
 

@@ -21,22 +21,29 @@ corrected 2026-12-15.)
 ## Current configuration
 
 ```
-Driver   610.88 (32.0.16.1088) — STOCK, unpatched, WHQL-signed
+Driver   610.88 (32.0.16.1088) + v8 patch (8BA1784F…)
 Display  3840x2160 @ 152 Hz, 12 bpc, RGB
-G-Sync   enabled (DRS backup in drs-backup/)
-Boot     testsigning = No, nointegritychecks = No — no watermark
+G-Sync   enabled
+Boot     testsigning = Yes  →  Test Mode watermark
 ```
 
-**No patch set is in use.** Every driver patch attempted (v1-v6 on 610.88, v1-v10 on
-577.00) has been reverted. What works is stock 610.88 plus G-Sync: 152 Hz appears after a
-re-plug / monitor power-cycle, and is stable while the link stays up; the loss only happens
-on a cold boot.
+**v8 is the current patch** (applied 2026-12-18 02:54). It is the first set that produced
+152 Hz on a cold boot twice in a row without a re-plug. It combines two edits:
 
-**v6 was the last attempt and it failed on cold boot.** It was built on the theory that
-`getDSCSupport`'s DPCD 0x60 AUX read fails and needs a retry. After reboot the mode list
-was still only 50/59/60 — and there was **no nvlddmkm event at all**, meaning the AUX read
-did not error out; it returned successfully with a capability byte whose DSC bits were 0.
-Retrying a read that already succeeds changes nothing. Rolled back to stock.
+1. **v7** — in `assessLink`, NOP the `je` that skips the DSC-caps read when no HPD
+   long-pulse has set the "link state toggled" flag (`0x140031c96`).
+2. **force the capability byte** — `getDSCSupport`'s `movzx eax,[rsp+0x40]` becomes
+   `mov eax,3` (`0x1400519c3`), so both DSC bits read as set.
+
+Sample so far: **v8 cold boots 2 / 2** (02:55:50, 02:57:20). **v7 alone was 1 / 2**
+(152, then 60). Observation is continuing — treat v8 as a candidate, not a proof.
+
+**Why the capability byte can be 0:** on a cold boot the sink sometimes answers DPCD
+0x60 with the DSC bits clear. A re-plug (long HPD pulse) sets `[dev+0x4f8]=1` in
+`notifyLongPulseInternal`, which makes `assessLink` re-read the caps — the log line is
+`"Link state toggled, reading DSC caps now"`. Without that pulse the read is skipped
+entirely (v7 unblocks that). When the read does run, the answer can still be 0, which is
+what the v8 override covers.
 
 ## v4/v5/v6 — the getDSCSupport retry line (all failed)
 
@@ -163,7 +170,7 @@ Definitions: [`patches/patch-definitions.json`](patches/patch-definitions.json).
 Offsets are build-specific. `tools/apply_patch.py` verifies MD5 and every original byte
 before writing.
 
-### 610.88 — six attempts, none survived
+### 610.88 — patch history
 
 | Version | What it did | Result | Verdict |
 |---|---|---|---|
@@ -173,10 +180,51 @@ before writing.
 | v4 | code cave around `getDSCSupport`'s AUX failure branch | — | **broken**: `rax` not reloaded; the CFG thunk is `jmp rax` |
 | v5 | retry the whole `getDSCSupport` call from both call sites | — | **rejected**: cave is outside `.pdata`, no unwind info |
 | v6 | in-place retry of the DPCD 0x60 AUX read (8 × 1 ms) | **cold boot still 50/59/60, no nvlddmkm error** | **failed** — the read succeeds, the sink reports DSC=0 |
+| v7 | `assessLink`: NOP the "link toggled" gate (`0x140031c96`) | 1 / 2 cold boots (152, then 60) | insufficient alone |
+| **v8** | v7 + force the capability byte (`0x1400519c3` → `mov eax,3`) | **2 / 2 cold boots so far** | **current candidate** |
 
-**Conclusion: the 610.88 patch line is closed.** The cold-boot gate is not a failed AUX
-read — it is the capability byte saying "no DSC" until the sink is ready. That is a sink
-state issue reached over HPD, not something a retry inside the driver can fix.
+**So the retry idea was wrong** — the read is not failing. The gate is upstream
+(`assessLink`) and the capability value itself; that is what v7/v8 target.
+
+## v7 / v8 — the link-toggled gate and the capability override
+
+`getDSCSupport` is only reached from two callers: `assessLink` and `processNewDevice`.
+
+`assessLink` (`0x140030cd0`) contains the log string
+`"DisplayPort::ConnectorImpl::assessLink: DP> Link state toggled, reading DSC caps now"`,
+at `0x140031c9c`:
+
+```
+0x140031c91  cmp byte [rsp+0x60], 0
+0x140031c96  je  0x140032104         ; skip the DSC-caps read unless "toggled"
+0x140031c9c  ... log ...
+0x140031d18  call getDSCSupport      ; the only place the caps are read here
+```
+
+`[rsp+0x60]` is set to 1 only at `0x1400310f2`, and only when `[rbx+0x4f8]` is nonzero.
+`[rbx+0x4f8]` is set to 1 at `0x14003fc60` inside `notifyLongPulseInternal`, next to the
+string `"CONN> Link Awaiting Transition."` — i.e. only an HPD long pulse (cable re-plug,
+monitor power cycle) sets it.
+
+**v7** NOPs the `je` at `0x140031c96` (6 bytes) so the DSC-caps block runs on every
+`assessLink` call regardless of the toggle flag. Cold-boot result: 1 / 2 (first boot
+152, second boot 60) — not enough on its own.
+
+**v8** keeps the v7 NOP and adds one more edit in `getDSCSupport`:
+
+```
+0x1400519c3  0F B6 44 24 40   movzx eax, byte [rsp+0x40]
+          ->  B8 03 00 00 00   mov   eax, 3
+```
+
+`al = 3` sets bit0 and bit1, so the two `test al,1` / `test al,2` checks both pass,
+`[dev+0x409]` / `[dev+0x40C]` are set and `[dev+0x408] = 1` → `getDSCSupport` returns
+true. Cold-boot result: 2 / 2 (02:55:50, 02:57:20).
+
+**Risk:** this is a forced capability claim. If a sink really cannot do DSC, the driver
+will still take the DSC path for it. On this machine the monitor does support DSC
+(152 Hz works after a re-plug), so the override matches reality. It is not a root-cause
+proof — it is an override that made the cold boot work in the sample so far.
 
 ### 577.00 — every attempt failed
 
@@ -228,14 +276,17 @@ by themselves.
 
 ## Known limitations
 
-- **Cold boot loses the DSC modes** on stock 610.88; power-cycling the monitor (or
-  re-plugging the DP cable) restores 152 Hz.
+- **v8 sample is small** — 2 / 2 cold boots at the time of writing. Longer observation
+  is still running.
+- **v8 forces the DSC capability bits to "supported"** (`mov eax,3`). It does not prove
+  the sink reported DSC; it overrides what it reported.
+- **`testsigning` watermark** on the desktop — the patched file is self-signed.
 - **v3 hard-freezes the system on display-mode switches** (nvlddmkm id=14 → no bugcheck,
   no dump). Do not use it.
-- **No patch is applied** — the machine runs stock WHQL 610.88, `testsigning = No`, no
-  watermark.
+- **Cold boot loses the DSC modes** on **stock** 610.88; power-cycling the monitor (or
+  re-plugging the DP cable) restores 152 Hz.
 - **Offsets are build-specific.** Any driver change invalidates them.
-- If Windows Update reinstalls the driver package, any future patch is lost.
+- If Windows Update reinstalls the driver package, the patch is lost.
 
 ## Feedback to NVIDIA
 

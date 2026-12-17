@@ -303,8 +303,66 @@ missed-retry problem — retrying the same query returns the same 0 until the si
 changes. That state change is driven by HPD / monitor power, not by anything the driver
 can wait out inside `getDSCSupport`.
 
-**This closes the 610.88 patch line.** Remaining levers are on the monitor side
-(power-cycle / re-plug) or in a driver change that re-probes DSC after HPD without
-re-enumerating — not a byte patch.
-
 v6 was rolled back to stock 610.88 (`412cb552…`), `testsigning` off.
+
+(That conclusion was premature — v7/v8 below found the gate upstream of
+`getDSCSupport`.)
+
+## v7 / v8 — the link-toggled gate, then the capability override
+
+### The gate in assessLink
+
+`getDSCSupport` has two direct callers: `assessLink` (0x140030cd0) and
+`processNewDevice` (0x1400434d0). In `assessLink` the DSC-caps read sits behind a
+"link state toggled" flag:
+
+```
+0x140030d12  mov byte [rsp+0x60], al       ; init 0 (al = xor eax,eax)
+0x1400310b5  cmp byte [rbx+0x4f8], 0
+0x1400310bc  je  0x140031168               ; no pending toggle -> skip
+0x1400310c9  call 0x140061d40
+0x1400310ce  test al, al
+0x1400310d0  je  0x140031104
+0x1400310f2  mov byte [rsp+0x60], 1        ; "toggled"
+...
+0x140031c91  cmp byte [rsp+0x60], 0
+0x140031c96  je  0x140032104               ; <-- skip the DSC-caps read
+0x140031c9c  lea rdx, "assessLink: DP> Link state toggled, reading DSC caps now"
+0x140031ca8  call log
+0x140031cbc  mov rcx, [rbx+0x30]
+0x140031ce8  call [vtable+0xb0]            ; out bool at [rbp+0x30]
+0x140031cee  cmp byte [rbp+0x30], 0
+0x140031cf2  je  0x140032104               ; exits if that query says no
+...
+0x140031d18  call getDSCSupport            ; the actual DPCD 0x60 read
+```
+
+`[rbx+0x4f8]` is set to 1 in one place: `0x14003fc60`, inside the HPD long-pulse path
+(`notifyLongPulseInternal`, next to the string `"CONN> Link Awaiting Transition."`).
+A cable re-plug or monitor power cycle produces that pulse; a cold boot does not.
+
+### v7
+
+NOP the `je` at `0x140031c96` (6 bytes `0F 84 68 04 00 00` → six `90`), so the DSC-caps
+block runs on every `assessLink` call. Cold-boot result: 1 / 2 (152, then 60) — not
+enough on its own.
+
+### v8
+
+v7 plus one edit in `getDSCSupport`:
+
+```
+0x1400519c3  0F B6 44 24 40   movzx eax, byte [rsp+0x40]
+          ->  B8 03 00 00 00   mov   eax, 3
+```
+
+`al = 3` → `test al,1` and `test al,2` both pass → `[dev+0x409]=1`, `[dev+0x40C]=1`,
+`[dev+0x408]=1` → `getDSCSupport` returns true. Cold-boot result: 2 / 2 (02:55:50,
+02:57:20).
+
+### Observation from comparing the two states
+
+The `DisplayDatabase` registry (including `DPDscCapsDataRegistryKey` and
+`DpDscPpsOverrideDataRegistryKey`) was dumped in the failing 60 Hz state and again after
+a GPU disable/enable (152 Hz state). The two dumps are byte-identical — the runtime DSC
+capability flag lives in the device object (`[dev+0x408..0x40C]`), not in the registry.
