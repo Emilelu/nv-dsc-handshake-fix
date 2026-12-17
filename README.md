@@ -101,10 +101,6 @@ and no nvlddmkm event**, which means the AUX read succeeded and the sink reporte
 
 ## v3 — why it was unsafe
 
-**The v3 patch was reverted after it caused a hard system freeze.** Details below.
-
-## v3 is unsafe on mode switches
-
 v3 made 152 Hz available and passed an initial cold-boot sample (v1 `0/2`, v2 `6/8`,
 v3 `1/1`, link held ~5 h). It was then reverted after this sequence, reproduced on the
 test machine:
@@ -167,7 +163,7 @@ Definitions: [`patches/patch-definitions.json`](patches/patch-definitions.json).
 Offsets are build-specific. `tools/apply_patch.py` verifies MD5 and every original byte
 before writing.
 
-### 610.88 — the working line
+### 610.88 — six attempts, none survived
 
 | Version | What it did | Result | Verdict |
 |---|---|---|---|
@@ -198,18 +194,20 @@ worse. They are retained in the definitions file for reference only.
 **Do not apply any 577 patch set.** The cold-boot gate on 577 is not `setDscEnable`; see
 [`analysis/reverse-engineering.md`](analysis/reverse-engineering.md).
 
-## Install
+## Install (stock 610.88 + G-Sync)
 
 Full steps: [`docs/INSTALL.md`](docs/INSTALL.md). Short form:
 
 ```
 pnputil /add-driver "<extract>\Display.Driver\nvltsi.inf" /install   # 610.88
-python tools\apply_patch.py --input nvlddmkm.sys --output patched.sys --version v3
-signtool sign /fd sha256 /ph /s My /sha1 <thumbprint> patched.sys
+pnputil /add-driver "<extract>\HDAudio\nvhda.inf" /install           # monitor audio
+Add-AppxPackage "<extract>\Display.Driver\NVCPL\*.appx"            # control panel
 ```
 
-Then replace the file (from Windows with `tools/replace-driver.ps1`, or from WinPE with
-`deploy/apply-in-pe.bat`) and reboot.
+Then enable G-Sync in NVIDIA Control Panel and set 3840×2160 @ 152 Hz, 12 bpc, RGB.
+There is no patching step in the supported configuration. The patch route (sign + replace
+with `tools/replace-driver.ps1` / `deploy/apply-in-pe.bat`) is documented for reference
+only — every set failed.
 
 - Do **not** run the NVIDIA installer with `/clean` — it removes the existing driver
   first and can leave the machine with no display driver.
