@@ -3,7 +3,7 @@
 Driver: `nvlddmkm.sys` build `32.0.16.1088` (GeForce 610.88 branch)
 Size: 120,332,520 bytes — MD5 `412cb552e064341dc5f43b2772563b89`
 
-> **Status (2026-12-18).** Current patch = **v9** (cold boot 1/1 so far; v8 2/3, v7 1/2).
+> **Status (2026-12-18).** Current patch = **v9** (boots with 152: 2/2 so far; v8 2/3, v7 1/2).
 > The cold-boot gate is not link training but the DSC-capability decision: `assessLink`'s
 > "link state toggled" gate (v7), the DPCD 0x60 capability byte (v8), and the AUX-read
 > failure branch that skipped the override (v9). Sections below are chronological; where
@@ -391,4 +391,4 @@ was still waking → the AUX read failed → `jne 0x519E7` → override never ra
 v9 NOPs the `jne` (2 bytes `75 24` → `90 90`), so execution always falls through to the
 forced `mov eax,3` whether the read succeeded or not.
 
-Cold boot 13:45:09 (after shutdown): 152 Hz present, 378 modes, 4K modes 6. Sample 1/1.
+Cold boot 13:45:09 (after shutdown): 152 Hz present, 378 modes, 4K modes 6. Boot 14:34:34: 152 again. Sample 2/2.

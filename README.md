@@ -44,7 +44,7 @@ Cold-boot history on this line (152 Hz present after power-on, no cable re-plug)
 |---|---|
 | v7 | 1 / 2 |
 | v8 | 2 / 3 (failed at 12:49 after an overnight power-off) |
-| **v9** | **1 / 1 so far** (13:45:09, after a shutdown) |
+| **v9** | **2 / 2 so far** (13:45:09 after a shutdown; 14:34:34 after a restart) |
 
 **The samples are small.** Treat v9 as a candidate that fixed the last known hole, not
 as proof of 100%.
@@ -257,6 +257,7 @@ AUX read failed, the `jne` jumped to the failure path and the v8 override never 
 through to the forced `mov eax,3` regardless of the read result.
 
 Cold boot at 13:45:09 (after a shutdown) with v9: 152 Hz present, 378 modes, 4K modes 6.
+Second boot at 14:34:34 (after a Start-menu restart at 14:21): 152 Hz present again.
 
 ### 577.00 — every attempt failed
 
@@ -311,7 +312,7 @@ by themselves.
 
 ## Known limitations
 
-- **v9 sample is small** — 1 / 1 cold boot at the time of writing (v8 was 2 / 3).
+- **v9 sample is small** — 2 / 2 cold boots at the time of writing (v8 was 2 / 3).
   Longer observation is still running.
 - **v9 forces the DSC capability bits to "supported"** (`mov eax,3`) and skips the
   AUX-failure branch. It does not prove the sink reported DSC; it overrides what it
