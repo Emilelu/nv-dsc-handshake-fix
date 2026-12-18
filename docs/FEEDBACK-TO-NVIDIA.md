@@ -46,36 +46,39 @@ hardware.
 
 **Root cause (reverse engineered from nvlddmkm.sys 32.0.16.1088)**
 
-`DisplayPort::ConnectorImpl::trainLinkOptimized` (`0x462a1–0x47869`) contains three
-early-out paths that skip link training while reporting success:
+The DSC capability decision is gated twice in the 610.88 driver:
 
-- `0x46E4A` — `jne` into the `"Skipping redundant LT."` branch, which ends with
-  `mov al, 1` (returns success) without training
-- `0x4757E` — `jne` over the `forceTrain` fallback when `[rbx+0x388] != 0`
-- `0x46F0E` — `jne` straight to completion when `enableFlush()` reports success,
-  without verification
+1. `DisplayPort::ConnectorImpl::assessLink` (`0x140030cd0`) reads the sink's DSC caps
+   (DPCD 0x00060) only after an HPD long pulse has set a "link state toggled" flag
+   (`[dev+0x4f8]`, set in `notifyLongPulseInternal`, log line
+   `"Link state toggled, reading DSC caps now"`). A cold boot produces no such pulse,
+   so the capability read is skipped.
+2. `DisplayPort::DeviceImpl::getDSCSupport` (`0x140051950`) does the DPCD 0x60 AUX
+   read once, with no retry (`0x519BF test eax,eax; 0x519C1 jne 0x519E7`). If the read
+   fails while the monitor is still waking, or the capability byte has the DSC bits
+   clear, the driver concludes "no DSC" and never offers 100/120/152 Hz.
 
-Because `bLinkTrainingStatus` stays false, `setDeviceDscState(dev, true)` is skipped
-and `DPCD 0x160 (DSC_ENABLE)` is never written. The sink then cannot decode the
-DSC stream, or the DSC modes are never offered.
-
-This matches the mechanism described in
-https://github.com/NVIDIA/open-gpu-kernel-modules/issues/1405 for the Linux driver
-(`dpPreModeset()` drops head detach; `trainLinkOptimized()` skips training and
-`setDeviceDscState`).
+Earlier the `trainLinkOptimized` early-outs (`0x46E4A`, `0x4757E`, `0x46F0E`) were
+suspected; NOPing them did not fix cold boot reliably (v2 6/8, v3 1/1 then a hard
+freeze on a mode switch) and they are not the current workaround.
 
 **Suggested fix**
 
-In `trainLinkOptimized`, do not treat a skipped/redundant training as success.
-If `enableFlush()` fails, fall back to `notifyDetach` + full retrain. Ensure
-`setDeviceDscState(dev, true)` is reached whenever DSC is negotiated. Log the
-failure instead of returning silently.
+Do not gate the DPCD 0x60 DSC-capability read on an HPD long-pulse "toggled" flag, and
+do not treat a single failed / zero AUX read as final: re-read the capability once the
+link is up (or retry with a delay). Also log the failure instead of returning silently.
 
-**Workaround that works**
+**Workaround that works (v9, 2026-12-18)**
 
-Patching the three branches above to `NOP` restores 4K 152 Hz on cold boot
-(measured 6/8 with two branches, 1/1 so far with three). The remaining failures
-trace to `DPCD 0x160` AUX writes that the sink does not acknowledge.
+Three byte edits on 610.88's `nvlddmkm.sys`:
+
+- `0x140031c96` — NOP the `je` that skips the DSC-caps read when no link toggle happened
+- `0x1400519c1` — NOP the `jne` to the failure path so the override below runs either way
+- `0x1400519c3` — `mov eax, 3`: force the two DSC capability bits
+
+Result: 4K 152 Hz on **2 / 2** boots so far (after a shutdown and after a restart).
+Prior versions: v7 1 / 2, v8 2 / 3. The override forces the capability answer; it does
+not prove the sink reported DSC.
 
 **Attachments**
 
