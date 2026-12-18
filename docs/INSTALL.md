@@ -5,8 +5,8 @@
 `assessLink`, `0x140031c96`) + v8 (force the DSC capability byte, `mov eax,3` at
 `0x1400519c3`) + one more NOP at `0x1400519c1` so the forced value is reached even when
 the DPCD 0x60 AUX read fails.
-Sample: v9 1 / 1 cold boot so far; v8 was 2 / 3 (failed 12:49 after overnight power-off);
-v7 1 / 2.
+Sample: v9 2 / 2 boots so far (13:45:09 after shutdown, 14:34:34 after restart);
+v8 was 2 / 3 (failed 12:49 after overnight power-off); v7 1 / 2.
 
 The alternate — stock 610.88 plus G-Sync, no patch, no watermark — is the fallback.
 On stock the cold boot may lose the DSC modes (power-cycle the monitor restores them).

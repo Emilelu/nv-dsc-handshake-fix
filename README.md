@@ -195,7 +195,7 @@ before writing.
 | v6 | in-place retry of the DPCD 0x60 AUX read (8 × 1 ms) | **cold boot still 50/59/60, no nvlddmkm error** | **failed** — the read succeeds, the sink reports DSC=0 |
 | v7 | `assessLink`: NOP the "link toggled" gate (`0x140031c96`) | 1 / 2 cold boots (152, then 60) | insufficient alone |
 | v8 | v7 + force the capability byte (`0x1400519c3` → `mov eax,3`) | 2 / 3 cold boots (failed 12:49 after overnight power-off) | closes the success path only — AUX-read failure still bails |
-| **v9** | v8 + NOP the AUX-failure branch (`0x1400519c1` `jne`) | **1 / 1 cold boot so far (13:45:09)** | **current candidate** |
+| **v9** | v8 + NOP the AUX-failure branch (`0x1400519c1` `jne`) | **2 / 2 boots so far (13:45:09, 14:34:34)** | **current candidate** |
 
 **So the retry idea was wrong** — the read is not failing. The gate is upstream
 (`assessLink`) and the capability value itself; that is what v7/v8/v9 target.
