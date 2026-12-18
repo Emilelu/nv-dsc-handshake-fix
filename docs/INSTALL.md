@@ -1,6 +1,6 @@
 # Installation
 
-**Current configuration: 610.88 + v8 patch** (3840×2160 @ 152 Hz, 12 bpc, RGB,
+**Current configuration: 610.88 + v9 patch** (3840×2160 @ 152 Hz, 12 bpc, RGB,
 `testsigning = Yes`, Test Mode watermark). v8 = v7 (NOP the "link toggled" gate in
 `assessLink`) + forcing the DSC capability byte (`mov eax,3` at `0x1400519c3`).
 Sample: 2 / 2 cold boots so far.

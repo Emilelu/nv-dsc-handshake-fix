@@ -1,6 +1,6 @@
 # Driver signing notes
 
-Current configuration: **610.88 + v8 patch (self-signed), `testsigning = Yes`, Test Mode
+Current configuration: **610.88 + v9 patch (self-signed), `testsigning = Yes`, Test Mode
 watermark.** The stock WHQL configuration (610.88 unpatched, `testsigning = No`, no
 watermark) is the fallback if the patch is removed.
 The desktop therefore shows the **Test Mode** watermark. Nothing in this document

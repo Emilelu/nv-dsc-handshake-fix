@@ -21,29 +21,40 @@ corrected 2026-12-15.)
 ## Current configuration
 
 ```
-Driver   610.88 (32.0.16.1088) + v8 patch (8BA1784F…)
+Driver   610.88 (32.0.16.1088) + v9 patch (F09BFB16…)
 Display  3840x2160 @ 152 Hz, 12 bpc, RGB
 G-Sync   enabled
 Boot     testsigning = Yes  →  Test Mode watermark
 ```
 
-**v8 is the current patch** (applied 2026-12-18 02:54). It is the first set that produced
-152 Hz on a cold boot twice in a row without a re-plug. It combines two edits:
+**v9 is the current patch** (applied 2026-12-18 13:05). v9 = v7 + v8 + one more NOP.
+It closed the last hole: v8 forced the DSC capability byte only on the *success* path,
+so when the DPCD 0x60 AUX read failed the code still bailed to the failure path.
 
 1. **v7** — in `assessLink`, NOP the `je` that skips the DSC-caps read when no HPD
    long-pulse has set the "link state toggled" flag (`0x140031c96`).
-2. **force the capability byte** — `getDSCSupport`'s `movzx eax,[rsp+0x40]` becomes
-   `mov eax,3` (`0x1400519c3`), so both DSC bits read as set.
+2. **v8** — `getDSCSupport`'s `movzx eax,[rsp+0x40]` becomes `mov eax,3`
+   (`0x1400519c3`), so both DSC bits read as set.
+3. **v9** — NOP the `jne 0x519E7` at `0x1400519c1`, so the forced `mov eax,3` is reached
+   even when the AUX read failed.
 
-Sample so far: **v8 cold boots 2 / 2** (02:55:50, 02:57:20). **v7 alone was 1 / 2**
-(152, then 60). Observation is continuing — treat v8 as a candidate, not a proof.
+Cold-boot history on this line (152 Hz present after power-on, no cable re-plug):
+
+| Version | Cold boots |
+|---|---|
+| v7 | 1 / 2 |
+| v8 | 2 / 3 (failed at 12:49 after an overnight power-off) |
+| **v9** | **1 / 1 so far** (13:45:09, after a shutdown) |
+
+**The samples are small.** Treat v9 as a candidate that fixed the last known hole, not
+as proof of 100%.
 
 **Why the capability byte can be 0:** on a cold boot the sink sometimes answers DPCD
-0x60 with the DSC bits clear. A re-plug (long HPD pulse) sets `[dev+0x4f8]=1` in
-`notifyLongPulseInternal`, which makes `assessLink` re-read the caps — the log line is
-`"Link state toggled, reading DSC caps now"`. Without that pulse the read is skipped
-entirely (v7 unblocks that). When the read does run, the answer can still be 0, which is
-what the v8 override covers.
+0x60 with the DSC bits clear — or the read itself fails while the monitor is waking. A
+re-plug (long HPD pulse) sets `[dev+0x4f8]=1` in `notifyLongPulseInternal`, which makes
+`assessLink` re-read the caps — the log line is
+`"Link state toggled, reading DSC caps now"`. v7 removes that gate; v8/v9 remove the
+capability answer from the decision entirely.
 
 ## v4/v5/v6 — the getDSCSupport retry line (all failed)
 
@@ -181,7 +192,8 @@ before writing.
 | v5 | retry the whole `getDSCSupport` call from both call sites | — | **rejected**: cave is outside `.pdata`, no unwind info |
 | v6 | in-place retry of the DPCD 0x60 AUX read (8 × 1 ms) | **cold boot still 50/59/60, no nvlddmkm error** | **failed** — the read succeeds, the sink reports DSC=0 |
 | v7 | `assessLink`: NOP the "link toggled" gate (`0x140031c96`) | 1 / 2 cold boots (152, then 60) | insufficient alone |
-| **v8** | v7 + force the capability byte (`0x1400519c3` → `mov eax,3`) | **2 / 2 cold boots so far** | **current candidate** |
+| v8 | v7 + force the capability byte (`0x1400519c3` → `mov eax,3`) | 2 / 3 cold boots (failed 12:49 after overnight power-off) | closes the success path only — AUX-read failure still bails |
+| **v9** | v8 + NOP the AUX-failure branch (`0x1400519c1` `jne`) | **1 / 1 cold boot so far (13:45:09)** | **current candidate** |
 
 **So the retry idea was wrong** — the read is not failing. The gate is upstream
 (`assessLink`) and the capability value itself; that is what v7/v8 target.
@@ -225,6 +237,23 @@ true. Cold-boot result: 2 / 2 (02:55:50, 02:57:20).
 will still take the DSC path for it. On this machine the monitor does support DSC
 (152 Hz works after a re-plug), so the override matches reality. It is not a root-cause
 proof — it is an override that made the cold boot work in the sample so far.
+
+### v9 — the AUX-failure hole in v8
+
+v8's `mov eax,3` sits at `0x519c3`, which is only reached when the AUX read **succeeds**:
+
+```
+0x519BF  test eax, eax
+0x519C1  jne  0x519E7        ; read failed -> original failure path, [dev+0x408] stays 0
+0x519C3  mov  eax, 3         ; v8's override is here
+```
+
+On the 12:49 cold boot (after an overnight power-off) the monitor was still waking, the
+AUX read failed, the `jne` jumped to the failure path and the v8 override never ran.
+**v9 NOPs that `jne`** (`0x1400519c1`: `75 24` → `90 90`), so execution always falls
+through to the forced `mov eax,3` regardless of the read result.
+
+Cold boot at 13:45:09 (after a shutdown) with v9: 152 Hz present, 378 modes, 4K modes 6.
 
 ### 577.00 — every attempt failed
 
@@ -279,10 +308,11 @@ by themselves.
 
 ## Known limitations
 
-- **v8 sample is small** — 2 / 2 cold boots at the time of writing. Longer observation
-  is still running.
-- **v8 forces the DSC capability bits to "supported"** (`mov eax,3`). It does not prove
-  the sink reported DSC; it overrides what it reported.
+- **v9 sample is small** — 1 / 1 cold boot at the time of writing (v8 was 2 / 3).
+  Longer observation is still running.
+- **v9 forces the DSC capability bits to "supported"** (`mov eax,3`) and skips the
+  AUX-failure branch. It does not prove the sink reported DSC; it overrides what it
+  reported.
 - **`testsigning` watermark** on the desktop — the patched file is self-signed.
 - **v3 hard-freezes the system on display-mode switches** (nvlddmkm id=14 → no bugcheck,
   no dump). Do not use it.
@@ -324,6 +354,7 @@ binaries/
   nvlddmkm.sys.610.88.orig       original 610.88, MD5 412cb552… — stock / rollback source
   nvlddmkm.sys.610.88.v7         signed v7 (link-toggled gate NOP only), MD5 25959544…
   nvlddmkm.sys.610.88.v8         signed v8 (v7 + forced DSC capability), MD5 8ba1784f…
+  nvlddmkm.sys.610.88.v9         signed v9 (v8 + AUX-failure branch NOP), MD5 f09bfb16…
   LocalDSCFix.cer                the code-signing certificate
   577-reference/
     nvlddmkm.sys.577.00.orig     original 577.00, MD5 09697fb0… (reference only)

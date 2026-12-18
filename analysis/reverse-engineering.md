@@ -366,3 +366,22 @@ The `DisplayDatabase` registry (including `DPDscCapsDataRegistryKey` and
 `DpDscPpsOverrideDataRegistryKey`) was dumped in the failing 60 Hz state and again after
 a GPU disable/enable (152 Hz state). The two dumps are byte-identical — the runtime DSC
 capability flag lives in the device object (`[dev+0x408..0x40C]`), not in the registry.
+
+## v9 — the AUX-failure hole left by v8
+
+v8's forced `mov eax,3` sits at `0x519c3`, which is reached only when the DPCD 0x60 AUX
+read **succeeds**:
+
+```
+0x519BF  test eax, eax
+0x519C1  jne  0x519E7   ; read failure -> original failure path; [dev+0x408] stays 0
+0x519C3  mov  eax, 3    ; v8's override is here
+```
+
+Cold boot on 2026-12-18 12:49 (after an overnight power-off): still 60 Hz. The monitor
+was still waking → the AUX read failed → `jne 0x519E7` → override never ran.
+
+v9 NOPs the `jne` (2 bytes `75 24` → `90 90`), so execution always falls through to the
+forced `mov eax,3` whether the read succeeded or not.
+
+Cold boot 13:45:09 (after shutdown): 152 Hz present, 378 modes, 4K modes 6. Sample 1/1.
