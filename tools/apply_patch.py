@@ -77,6 +77,10 @@ def main():
         off = int(p['file_offset'], 16)
         orig = bytes.fromhex(p['original'])
         patched = bytes.fromhex(p['patched'])
+        if len(orig) != len(patched):
+            print(f"ERROR: {args.version}/{p['name']} changes length ({len(orig)} -> {len(patched)}); "
+                  "record-only definition, this tool cannot apply it", file=sys.stderr)
+            return 5
         cur = bytes(data[off:off + len(orig)])
         print(f"{p['name']:24s} @ {p['file_offset']}  expect {orig.hex()}  found {cur.hex()}")
         if cur != orig:
