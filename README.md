@@ -241,6 +241,10 @@ will still take the DSC path for it. On this machine the monitor does support DS
 (152 Hz works after a re-plug), so the override matches reality. It is not a root-cause
 proof — it is an override that made the cold boot work in the sample so far.
 
+**Scope note:** the override is per `DeviceImpl` object — every DisplayPort device that
+calls `getDSCSupport` gets "supported", including the internal eDP panel if it is
+attached. It is not limited to the external monitor, and that has not been tested.
+
 ### v9 — the AUX-failure hole in v8
 
 v8's `mov eax,3` sits at `0x519c3`, which is only reached when the AUX read **succeeds**:
