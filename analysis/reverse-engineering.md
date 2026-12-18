@@ -3,6 +3,13 @@
 Driver: `nvlddmkm.sys` build `32.0.16.1088` (GeForce 610.88 branch)
 Size: 120,332,520 bytes — MD5 `412cb552e064341dc5f43b2772563b89`
 
+> **Status (2026-12-18).** Current patch = **v9** (cold boot 1/1 so far; v8 2/3, v7 1/2).
+> The cold-boot gate is not link training but the DSC-capability decision: `assessLink`'s
+> "link state toggled" gate (v7), the DPCD 0x60 capability byte (v8), and the AUX-read
+> failure branch that skipped the override (v9). Sections below are chronological; where
+> an earlier section calls something "closed" or "root cause", the v7 / v8 / v9 section at
+> the end supersedes it.
+
 All symbols listed below are C++ decorated strings present in the binary's `.text`
 section, which makes function identification straightforward.
 
@@ -305,10 +312,10 @@ can wait out inside `getDSCSupport`.
 
 v6 was rolled back to stock 610.88 (`412cb552…`), `testsigning` off.
 
-(That conclusion was premature — v7/v8 below found the gate upstream of
+(That conclusion was premature — v7/v8/v9 below found the gate upstream of
 `getDSCSupport`.)
 
-## v7 / v8 — the link-toggled gate, then the capability override
+## v7 / v8 / v9 — the link-toggled gate, then the capability override
 
 ### The gate in assessLink
 
@@ -357,8 +364,8 @@ v7 plus one edit in `getDSCSupport`:
 ```
 
 `al = 3` → `test al,1` and `test al,2` both pass → `[dev+0x409]=1`, `[dev+0x40C]=1`,
-`[dev+0x408]=1` → `getDSCSupport` returns true. Cold-boot result: 2 / 2 (02:55:50,
-02:57:20).
+`[dev+0x408]=1` → `getDSCSupport` returns true. Cold-boot result: 2 / 3 — 152 at
+02:55:50 and 02:57:20, 60 at 12:49 after an overnight power-off (see v9).
 
 ### Observation from comparing the two states
 

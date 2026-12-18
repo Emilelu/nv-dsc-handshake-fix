@@ -2,9 +2,8 @@
 
 Current configuration: **610.88 + v9 patch (self-signed), `testsigning = Yes`, Test Mode
 watermark.** The stock WHQL configuration (610.88 unpatched, `testsigning = No`, no
-watermark) is the fallback if the patch is removed.
-The desktop therefore shows the **Test Mode** watermark. Nothing in this document
-removes that watermark; it explains the mechanics and what was measured.
+watermark) is the fallback if the patch is removed. Nothing in this document removes
+the Test Mode watermark; it explains the mechanics and what was measured.
 
 ## Two different signature checks
 

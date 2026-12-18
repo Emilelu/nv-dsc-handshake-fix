@@ -161,7 +161,7 @@ On a cold boot the driver frequently fails to negotiate DSC and the high-refresh
 never appear. Re-plugging the cable or power-cycling the monitor forces a retrain and
 usually restores them.
 
-## Root cause (610.88)
+## Early-out paths in trainLinkOptimized (the v1–v3 target — not the final root cause)
 
 `DisplayPort::ConnectorImpl::trainLinkOptimized` (`[0x462A1, 0x47869)`) contains early-out
 paths that skip link training while still reporting success:
@@ -172,8 +172,10 @@ paths that skip link training while still reporting success:
 | `0x4757E` | `jne` → `0x475F1` | skips the `forceTrain` fallback when `[rbx+0x388] != 0` |
 | `0x46F0E` | `jne` → `0x47072` | jumps straight to completion when `enableFlush()` reports success |
 
-With `bLinkTrainingStatus` false, `setDeviceDscState(dev, true)` is never reached and
-`DPCD 0x160 (DSC_ENABLE)` is never written.
+v1–v3 NOPed these (v2 6/8 cold boots, v3 1/1 then the hard freeze). **They are not what
+the current patch targets**: cold-boot failures continued after them (v7 1/2, v8 2/3).
+The current patch (v9) works upstream — see the v7 / v8 / v9 section below:
+`assessLink`'s "link state toggled" gate and `getDSCSupport`'s DPCD 0x60 capability read.
 
 ## Patches
 
@@ -196,9 +198,9 @@ before writing.
 | **v9** | v8 + NOP the AUX-failure branch (`0x1400519c1` `jne`) | **1 / 1 cold boot so far (13:45:09)** | **current candidate** |
 
 **So the retry idea was wrong** — the read is not failing. The gate is upstream
-(`assessLink`) and the capability value itself; that is what v7/v8 target.
+(`assessLink`) and the capability value itself; that is what v7/v8/v9 target.
 
-## v7 / v8 — the link-toggled gate and the capability override
+## v7 / v8 / v9 — the link-toggled gate and the capability override
 
 `getDSCSupport` is only reached from two callers: `assessLink` and `processNewDevice`.
 
@@ -231,7 +233,8 @@ monitor power cycle) sets it.
 
 `al = 3` sets bit0 and bit1, so the two `test al,1` / `test al,2` checks both pass,
 `[dev+0x409]` / `[dev+0x40C]` are set and `[dev+0x408] = 1` → `getDSCSupport` returns
-true. Cold-boot result: 2 / 2 (02:55:50, 02:57:20).
+true. Cold-boot result: 2 / 3 — 152 at 02:55:50 and 02:57:20, but 60 at 12:49
+(after an overnight power-off; the AUX read failed while the monitor was waking — see v9).
 
 **Risk:** this is a forced capability claim. If a sink really cannot do DSC, the driver
 will still take the DSC path for it. On this machine the monitor does support DSC
@@ -271,7 +274,7 @@ worse. They are retained in the definitions file for reference only.
 **Do not apply any 577 patch set.** The cold-boot gate on 577 is not `setDscEnable`; see
 [`analysis/reverse-engineering.md`](analysis/reverse-engineering.md).
 
-## Install (610.88 + v8)
+## Install (610.88 + v9)
 
 Full steps: [`docs/INSTALL.md`](docs/INSTALL.md). Short form:
 
@@ -279,12 +282,12 @@ Full steps: [`docs/INSTALL.md`](docs/INSTALL.md). Short form:
 pnputil /add-driver "<extract>\Display.Driver\nvltsi.inf" /install   # 610.88
 pnputil /add-driver "<extract>\HDAudio\nvhda.inf" /install           # monitor audio
 Add-AppxPackage "<extract>\Display.Driver\NVCPL\*.appx"            # control panel
-# then the v8 patch: sign + replace the .sys (see docs/INSTALL.md steps 4-7)
+# then the v9 patch: sign + replace the .sys (see docs/INSTALL.md steps 4-7)
 ```
 
 Then enable G-Sync in NVIDIA Control Panel and set 3840×2160 @ 152 Hz, 12 bpc, RGB.
-The compile-time file `binaries/nvlddmkm.sys.610.88.v8` is the signed, ready-to-use
-patch; `patches/patch-definitions.json` describes the two edits.
+The compiled binary `binaries/nvlddmkm.sys.610.88.v9` is the signed, ready-to-use
+patch; `patches/patch-definitions.json` describes the three edits.
 
 **Fallback (no patch):** stock 610.88 + G-Sync. 152 Hz works after a re-plug /
 power-cycle; the cold boot may lose the DSC modes. No `testsigning`, no watermark.

@@ -1,9 +1,12 @@
 # Installation
 
 **Current configuration: 610.88 + v9 patch** (3840×2160 @ 152 Hz, 12 bpc, RGB,
-`testsigning = Yes`, Test Mode watermark). v8 = v7 (NOP the "link toggled" gate in
-`assessLink`) + forcing the DSC capability byte (`mov eax,3` at `0x1400519c3`).
-Sample: 2 / 2 cold boots so far.
+`testsigning = Yes`, Test Mode watermark). v9 = v7 (NOP the "link toggled" gate in
+`assessLink`, `0x140031c96`) + v8 (force the DSC capability byte, `mov eax,3` at
+`0x1400519c3`) + one more NOP at `0x1400519c1` so the forced value is reached even when
+the DPCD 0x60 AUX read fails.
+Sample: v9 1 / 1 cold boot so far; v8 was 2 / 3 (failed 12:49 after overnight power-off);
+v7 1 / 2.
 
 The alternate — stock 610.88 plus G-Sync, no patch, no watermark — is the fallback.
 On stock the cold boot may lose the DSC modes (power-cycle the monitor restores them).
@@ -78,23 +81,28 @@ driver install.
 ## Step 4 — patch
 
 ```
-python tools\apply_patch.py --input nvlddmkm.sys --output nvlddmkm.sys.patched --version v3
-python tools\verify_patch.py --input nvlddmkm.sys.patched --version v3
+python tools\apply_patch.py --input nvlddmkm.sys --output nvlddmkm.sys.patched --version v9
+python tools\verify_patch.py --input nvlddmkm.sys.patched --version v9
 ```
 
-`--version` selects the patch set: `v1`/`v2`/`v3` exist for 610.88 (use **v3**). The
-script refuses to patch when the input MD5 or any original byte does not match, unless
-`--force` is given.
+`--version` selects the patch set; `v1`–`v9` exist for 610.88, **use `v9`** (the default
+of `apply_patch.py`). **v3 is unsafe** — it hard-freezes on a display-mode switch. v4/v5/v6
+failed, v7 is 1/2, v8 is 2/3. The script refuses to patch when the input MD5 or any
+original byte does not match, unless `--force` is given.
 
 **Do not use any 577.00 patch set** — all ten failed; see the README table.
 
-Expected hashes for 610.88 v3:
+Expected hashes for 610.88 v9 (three edits: `0x31496` 6 NOPs, `0x511C1` 2 NOPs,
+`0x511C3` `B8 03 00 00 00`):
 
 ```
 original nvlddmkm.sys          412cb552e064341dc5f43b2772563b89
-patched, unsigned (apply_patch) f086ea9244a1c82380e700944a97bbfd
-patched, signed (LocalDSCFix)   a519f91a4da9abf8c5f8794bb4300c4a
+patched, unsigned (apply_patch) deec7a761d2f0132455abbecf4454499
+patched, signed (LocalDSCFix)   f09bfb16cecc694f088610dd8dd0238f
 ```
+
+v7: unsigned `ac6758df8410bcdace9e911f823e14f8` / signed `259595445244ba40ef5c5b71e4a305ab`.
+v8: unsigned `e32bf41ed5e51b0ed6856350dc3510bf` / signed `8ba1784f4a6a8ae00ea92c32048d0ef8`.
 
 Signing changes the file hash, so the last two differ by design.
 

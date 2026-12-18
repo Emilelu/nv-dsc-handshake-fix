@@ -6,7 +6,7 @@
     "md5": "412cb552e064341dc5f43b2772563b89",
     "sha256_prefix": "c28fd719733f0af2e56d48ef0ef1abe6"
   },
-  "note": "Offsets are build-specific. File offset = RVA - 0x1000 + 0x800 for .text. apply_patch.py verifies MD5 and every original byte before writing. CURRENT CONFIGURATION: 610.88 + v3. No 577.00 patch set works; see each build's \"status\".",
+  "note": "Offsets are build-specific. File offset = RVA - 0x1000 + 0x800 for .text. apply_patch.py verifies MD5 and every original byte before writing. Top-level \"versions\" mirrors builds[\"32.0.16.1088\"][\"versions\"] (the 610.88 patch sets, v1..v9; current = v9). \"builds\" also carries the 577.00 reference sets (all failed).",
   "versions": {
     "v1": [
       {
@@ -60,6 +60,97 @@
         "original": "0F855E010000",
         "patched": "909090909090",
         "description": "jne rel32 -> nop x6: always run the verification/retry path after enableFlush"
+      }
+    ],
+    "v4": [
+      {
+        "name": "getDSCSupport_retry_hook",
+        "rva": "0x519E7",
+        "file_offset": "0x511E7",
+        "original": "4C8D8B44030000",
+        "patched": "E9171BCA009090",
+        "description": "redirect the getDSCSupport AUX-read failure branch into a retry cave (replaces \"lea r9,[rbx+0x344]\" with jmp cave + 2 nops)"
+      },
+      {
+        "name": "cave_retry_loop",
+        "rva": "0xCF3503",
+        "file_offset": "0xCF2D03",
+        "original": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+        "patched": "c644243008B9E8030000FF15ED5A1100488BCBBA600000004C8D44244841B901000000FF158C65110084C00F855FFFFFFFEE4C243075CE48FFFFFF",
+        "description": "60-byte cave: counter at [rsp+0x30]=8; loop { KeStallExecutionProcessor(1000us); rcx=rbx; edx=0x60; r8=&[rsp+0x48]; r9d=1; call AUX; test al,al; jnz ok; dec [rsp+0x30]; jnz loop } ; jmp fail-stub. No push/pop: rsp must stay identical because [rsp+0x20]/[rsp+0x28] hold arg5/arg6."
+      },
+      {
+        "name": "cave_exit_stubs",
+        "rva": "0xCF3487",
+        "file_offset": "0xCF2C87",
+        "original": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+        "patched": "4C8D8B44030000E95BE535FFE92BE535FF",
+        "description": "17-byte cave: fail stub restores lea r9,[rbx+0x344] then jmp 0x519EE; ok stub jmps 0x519C3 (the original success path). Never fakes success."
+      }
+    ],
+    "v6": [
+      {
+        "name": "getDSCSupport_inplace_retry",
+        "rva": "0x519E7",
+        "file_offset": "0x511E7",
+        "original_length": 158,
+        "patched_length": 96,
+        "patched": "C644243008C644244000C744244800000000C7442444000000004C8D44244041B901000000488BCBBA60000000488B03488B80B0010000FF159480DB0085C00F8405000000E992FFFFFFB9E8030000FF15C475DB00FE4C243075AAE93E000000",
+        "description": "in-place retry loop for the DPCD 0x60 DSC_CAPABILITY AUX read. Replaces the 158-byte failure-log block (version-string formatting) inside getDSCSupport, so the code stays inside the .pdata range and unwind stays valid. Counter lives in [rsp+0x30] (unused by the function). rax is reloaded from [rbx]+0x1b0 before each AUX call because the CFG thunk at 0x140cf32b0 is \"jmp rax\". Output buffers [rsp+0x40]/0x44/0x48 are re-zeroed each iteration. Success jumps to 0x519C3 (original capability decode); 8 failures jump to 0x51A85 (original merge, flags stay 0 => returns false). No push/pop: [rsp+0x20]/[rsp+0x28] hold arg5/arg6. Cost: the \"DSC Support AUX READ failed for %s!\" log is no longer emitted."
+      }
+    ],
+    "v7": [
+      {
+        "name": "assessLink_force_dsc_read",
+        "rva": "0x31C96",
+        "file_offset": "0x31496",
+        "original": "0F8468040000",
+        "patched": "909090909090",
+        "description": "NOP the je after `cmp byte [rsp+0x60],0` in assessLink: always run the DSC-caps read block. Without it the block runs only after an HPD long pulse has set [dev+0x4f8]=1 (notifyLongPulseInternal), which makes [rsp+0x60] |= 1 at 0x1400310f2."
+      }
+    ],
+    "v8": [
+      {
+        "name": "assessLink_force_dsc_read",
+        "rva": "0x31C96",
+        "file_offset": "0x31496",
+        "original": "0F8468040000",
+        "patched": "909090909090",
+        "description": "same as v7"
+      },
+      {
+        "name": "getDSCSupport_force_cap",
+        "rva": "0x519C3",
+        "file_offset": "0x511C3",
+        "original": "0FB6442440",
+        "patched": "B803000000",
+        "description": "movzx eax,byte [rsp+0x40] -> mov eax,3: forces the two DSC capability bits (test al,1 / test al,2) so [dev+0x409], [dev+0x40C] and [dev+0x408] are set and getDSCSupport returns true regardless of what DPCD 0x60 answered."
+      }
+    ],
+    "v9": [
+      {
+        "name": "assessLink_force_dsc_read",
+        "rva": "0x31C96",
+        "file_offset": "0x31496",
+        "original": "0F8468040000",
+        "patched": "909090909090",
+        "description": "same as v7: NOP the link-toggled gate in assessLink"
+      },
+      {
+        "name": "getDSCSupport_bypass_read_failure",
+        "rva": "0x519C1",
+        "file_offset": "0x511C1",
+        "original": "7524",
+        "patched": "9090",
+        "description": "NOP the jne 0x519E7: the AUX-read failure branch. Without this the forced cap byte at 0x519C3 is only reached when the read succeeds; on a cold boot the read can fail while the sink is waking."
+      },
+      {
+        "name": "getDSCSupport_force_cap",
+        "rva": "0x519C3",
+        "file_offset": "0x511C3",
+        "original": "0FB6442440",
+        "patched": "B803000000",
+        "description": "same as v8: movzx eax,byte [rsp+0x40] -> mov eax,3 (force DSC bits)"
       }
     ]
   },

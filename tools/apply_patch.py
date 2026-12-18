@@ -2,7 +2,7 @@
 """Apply byte patches to nvlddmkm.sys.
 
 Usage:
-    python apply_patch.py --input nvlddmkm.sys --output nvlddmkm.sys.patched --version v3
+    python apply_patch.py --input nvlddmkm.sys --output nvlddmkm.sys.patched --version v9
     python apply_patch.py --input nvlddmkm.sys --list
 """
 import argparse
@@ -32,7 +32,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--input')
     ap.add_argument('--output')
-    ap.add_argument('--version', default='v3')
+    ap.add_argument('--version', default='v9')
     ap.add_argument('--list', action='store_true')
     ap.add_argument('--force', action='store_true', help='skip MD5 check')
     args = ap.parse_args()
