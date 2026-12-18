@@ -24,17 +24,32 @@ try {
     if ($c.Success) { $cur = $c.Groups[1].Value }
 } catch { }
 
+# Hash the *loaded* driver file: DriverVersion is identical across patch sets,
+# and a stale 577 nvlti directory can still sit next to the active 610 nvltsi one.
+$drvPath = $null
 try {
-    $vc = Get-CimInstance Win32_VideoController | Where-Object { $_.Name -match 'NVIDIA' } | Select-Object -First 1
-    if ($vc) { $driverHash = 'VER_' + $vc.DriverVersion }
+    $drvPath = (Get-CimInstance Win32_SystemDriver -Filter "Name='nvlddmkm'" -ErrorAction Stop | Select-Object -First 1).PathName
 } catch { }
+if (-not $drvPath) {
+    try { $drvPath = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\nvlddmkm' -Name ImagePath -ErrorAction Stop).ImagePath } catch { }
+}
+if ($drvPath) {
+    $drvPath = $drvPath -replace '^\\SystemRoot\\', ($env:SystemRoot + '\')
+    try { $driverHash = (Get-FileHash $drvPath -Algorithm MD5 -ErrorAction Stop).Hash } catch { }
+}
 if ($driverHash -eq 'n/a') {
     foreach ($cand in @(
-        'C:\Windows\System32\DriverStore\FileRepository\nvlti.inf_amd64_b0e356f93f34af8d\nvlddmkm.sys',
-        'C:\Windows\System32\DriverStore\FileRepository\nvltsi.inf_amd64_50df25cae2d5bc8c\nvlddmkm.sys'
+        'C:\Windows\System32\DriverStore\FileRepository\nvltsi.inf_amd64_50df25cae2d5bc8c\nvlddmkm.sys',
+        'C:\Windows\System32\DriverStore\FileRepository\nvlti.inf_amd64_b0e356f93f34af8d\nvlddmkm.sys'
     )) {
         try { $driverHash = (Get-FileHash $cand -Algorithm MD5 -ErrorAction Stop).Hash; break } catch { }
     }
+}
+if ($driverHash -eq 'n/a') {
+    try {
+        $vc = Get-CimInstance Win32_VideoController | Where-Object { $_.Name -match 'NVIDIA' } | Select-Object -First 1
+        if ($vc) { $driverHash = 'VER_' + $vc.DriverVersion }
+    } catch { }
 }
 
 $has152 = if ($rates -match '(^|,)152(,|$)') { 'YES' } else { 'NO' }

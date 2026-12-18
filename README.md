@@ -315,8 +315,10 @@ what changed between them): [`docs/BOOT-HISTORY.md`](docs/BOOT-HISTORY.md).
 
 `tools/record-boot.ps1` logs the driver
 hash and whether 152 Hz was present into `boot-history.log` (repo root, gitignored). It is
-not registered as a scheduled task by default — to accumulate cold-boot statistics
-automatically, run it at logon:
+not registered by the repo itself. On the test machine the task `nv-dsc-boot-record`
+is registered: **AtLogOn**, user `EMILELU\Emilelu`, LogonType Interactive, RunLevel
+Highest — a SYSTEM/AtStartup task cannot enumerate display modes (session 0). To
+re-create it:
 
 ```
 schtasks /create /tn "nv-dsc-boot-record" /sc onstart /ru SYSTEM /rl highest ^
