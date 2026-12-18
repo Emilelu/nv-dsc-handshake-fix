@@ -1,14 +1,14 @@
 param(
-    [string]$Patched = 'C:\Users\Emilelu\Documents\deepseek-harness\default-workspace\nvdriver\nvlddmkm.sys.patched',
-    [string]$Orig    = 'C:\Users\Emilelu\Documents\deepseek-harness\default-workspace\nvdriver\nvlddmkm.sys.orig',
+    [string]$Patched = (Join-Path (Split-Path $PSScriptRoot -Parent) 'binaries\nvlddmkm.sys.610.88.v9'),
+    [string]$Orig    = (Join-Path (Split-Path $PSScriptRoot -Parent) 'binaries\nvlddmkm.sys.610.88.orig'),
     [string]$Target  = 'C:\Windows\System32\DriverStore\FileRepository\nvltsi.inf_amd64_50df25cae2d5bc8c\nvlddmkm.sys',
-    [string]$Cer     = 'C:\Users\Emilelu\Documents\deepseek-harness\default-workspace\nvdriver\LocalDSCFix.cer',
+    [string]$Cer     = (Join-Path (Split-Path $PSScriptRoot -Parent) 'binaries\LocalDSCFix.cer'),
     [switch]$Apply,
     [switch]$Rollback
 )
 
 $ErrorActionPreference = 'Stop'
-Start-Transcript -Path 'C:\Users\Emilelu\Documents\deepseek-harness\default-workspace\deploy-log.txt' -Force | Out-Null
+Start-Transcript -Path (Join-Path (Split-Path $PSScriptRoot -Parent) 'deploy-log.txt') -Force | Out-Null
 function Log($m) { Write-Host ("[{0}] {1}" -f (Get-Date -Format 'HH:mm:ss'), $m) }
 
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
@@ -56,7 +56,7 @@ bcdedit /set nointegritychecks on | Out-Null
 Log '  bcdedit updated'
 
 Log 'step 3/6: backing up current driver from DriverStore'
-$bak = 'C:\Users\Emilelu\Documents\deepseek-harness\default-workspace\nvdriver\nvlddmkm.sys.driverstore.bak'
+$bak = Join-Path (Split-Path $PSScriptRoot -Parent) 'binaries\nvlddmkm.sys.610.88.driverstore.bak'
 if (-not (Test-Path $bak)) { Copy-Item $Target $bak -Force; Log "  saved $bak" } else { Log "  backup already exists $bak" }
 
 Log 'step 4/6: taking ownership'
@@ -68,7 +68,8 @@ Log 'step 5/6: copying patched driver'
 Copy-Item $Patched $Target -Force
 $h = (Get-FileHash $Target -Algorithm MD5).Hash
 Log "  target md5 now $h"
-if ($h -ne '1AA4852050C58AFA9E00992B8BF611F7') { Write-Host 'ERROR: post-copy hash mismatch'; exit 2 }
+$exp = (Get-FileHash $Patched -Algorithm MD5).Hash
+if ($h -ne $exp) { Write-Host 'ERROR: post-copy hash mismatch'; exit 2 }
 
 Log 'step 6/6: sig check'
 $sig = Get-AuthenticodeSignature -FilePath $Target
@@ -76,4 +77,4 @@ Log ("  status: " + $sig.Status)
 
 Log 'DONE. Reboot required.'
 Log 'If it boots to a black screen: PE or safe mode -> run this script with -Rollback'
-'DEPLOY_OK' | Set-Content 'C:\Users\Emilelu\Documents\deepseek-harness\default-workspace\deploy-result.txt'
+'DEPLOY_OK' | Set-Content (Join-Path (Split-Path $PSScriptRoot -Parent) 'deploy-result.txt')

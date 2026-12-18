@@ -1,4 +1,4 @@
-$out = 'C:\Users\Emilelu\Documents\deepseek-harness\default-workspace\gsync-state.txt'
+$out = Join-Path (Split-Path $PSScriptRoot -Parent) 'gsync-state.txt'
 $l = @()
 try {
   $asm = [System.Reflection.Assembly]::LoadFrom('C:\Program Files\LenovoLegionToolkit\NvAPIWrapper.dll')

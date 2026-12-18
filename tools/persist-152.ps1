@@ -1,9 +1,9 @@
 # Persist 4K152 + G-Sync across reboots
 # Runs at logon via Startup folder
 param([switch]$Check, [switch]$Apply, [switch]$Install)
-$log = 'C:\Users\Emilelu\Documents\deepseek-harness\default-workspace\persist-152.log'
-$fm = 'C:\Users\Emilelu\Documents\deepseek-harness\default-workspace\force-mode.ps1'
-$drsSrc = 'D:\NV-DSC-Fix\drs-backup'
+$log = Join-Path (Split-Path $PSScriptRoot -Parent) 'persist-152.log'
+$fm = Join-Path $PSScriptRoot 'force-mode.ps1'
+$drsSrc = Join-Path (Split-Path $PSScriptRoot -Parent) 'drs-backup'
 $drsDst = 'C:\ProgramData\NVIDIA Corporation\Drs'
 
 function Log($msg) { "$(Get-Date -Format o) $msg" | Out-File $log -Append -Encoding UTF8 }
@@ -13,7 +13,7 @@ if ($Install) {
     $cmd = Join-Path $startup '4K152-Persist.cmd'
     @"
 @echo off
-powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "C:\Users\Emilelu\Documents\deepseek-harness\default-workspace\persist-152.ps1" -Apply
+powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%~dp0persist-152.ps1"
 "@ | Out-File $cmd -Encoding ASCII
     Log "installed startup: $cmd"
     Write-Output "installed"

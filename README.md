@@ -357,7 +357,8 @@ Upstream issue: `NVIDIA/open-gpu-kernel-modules#1667`.
 | `tools/deploy-driver.ps1` | Full deploy flow (certificate, bcdedit, staged replace) |
 | `deploy/apply-in-pe.bat` / `deploy/rollback.bat` | WinPE apply and rollback |
 
-Scripts contain absolute paths from the test machine; adjust before use.
+Scripts resolve paths from `$PSScriptRoot` (repo root); the driver path is looked up from
+the loaded `nvlddmkm` service, not hard-coded.
 
 ## License
 

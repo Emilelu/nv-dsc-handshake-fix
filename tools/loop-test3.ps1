@@ -1,6 +1,6 @@
 param([int]$Cycles = 10)
-$log = 'C:\Users\Emilelu\Documents\deepseek-harness\default-workspace\loop-test3.log'
-$fm = 'C:\Users\Emilelu\Documents\deepseek-harness\default-workspace\force-mode.ps1'
+$log = Join-Path (Split-Path $PSScriptRoot -Parent) 'loop-test3.log'
+$fm = Join-Path $PSScriptRoot 'force-mode.ps1'
 "=== loop test3 start $(Get-Date -Format o) cycles=$Cycles ===" | Out-File $log -Encoding UTF8
 function Get-ExtState {
     $out = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $fm -List 2>&1 | Out-String

@@ -1,4 +1,4 @@
-$out = 'C:\Users\Emilelu\Documents\deepseek-harness\default-workspace\display-info.txt'
+$out = Join-Path (Split-Path $PSScriptRoot -Parent) 'display-info.txt'
 $l = @()
 $l += '=== DisplayDatabase keys ==='
 try {

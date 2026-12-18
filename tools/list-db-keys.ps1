@@ -1,4 +1,4 @@
-$out = 'C:\Users\Emilelu\Documents\deepseek-harness\default-workspace\db-keys.txt'
+$out = Join-Path (Split-Path $PSScriptRoot -Parent) 'db-keys.txt'
 $l = @()
 $root = 'HKLM:\SYSTEM\CurrentControlSet\Services\nvlddmkm\State\DisplayDatabase'
 Get-ChildItem $root -ErrorAction SilentlyContinue | ForEach-Object {

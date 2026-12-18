@@ -1,11 +1,12 @@
 param(
     [Parameter(Mandatory=$true)][string]$Source,
-    [string]$Target = 'C:\Windows\System32\DriverStore\FileRepository\nvlti.inf_amd64_b0e356f93f34af8d\nvlddmkm.sys',
+    [string]$Target = '',
     [switch]$Apply,
     [switch]$Clear
 )
 
-$out = 'C:\Users\Emilelu\Documents\deepseek-harness\default-workspace\replace-state.txt'
+$out = Join-Path (Split-Path $PSScriptRoot -Parent) 'replace-state.txt'
+if (-not $Target) { $Target = (Get-CimInstance Win32_SystemDriver -Filter "Name='nvlddmkm'" | Select-Object -First 1).PathName }
 $lines = @()
 
 Add-Type -TypeDefinition @'
