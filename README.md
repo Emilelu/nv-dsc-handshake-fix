@@ -310,7 +310,10 @@ power-cycle; the cold boot may lose the DSC modes. No `testsigning`, no watermar
 powershell -ExecutionPolicy Bypass -File tools\force-mode.ps1 -List
 ```
 
-The 4K row must list `50, 59, 60, 100, 120, 152`. `tools/record-boot.ps1` logs the driver
+The 4K row must list `50, 59, 60, 100, 120, 152`. Boot-by-boot results (v2..v9, with
+what changed between them): [`docs/BOOT-HISTORY.md`](docs/BOOT-HISTORY.md).
+
+`tools/record-boot.ps1` logs the driver
 hash and whether 152 Hz was present into `boot-history.log` (repo root, gitignored). It is
 not registered as a scheduled task by default — to accumulate cold-boot statistics
 automatically, run it at logon:
