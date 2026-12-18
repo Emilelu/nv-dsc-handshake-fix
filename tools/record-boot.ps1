@@ -1,11 +1,13 @@
 param(
-    [string]$LogPath = 'C:\Users\Emilelu\Documents\deepseek-harness\default-workspace\boot-history.log',
+    [string]$LogPath = '',
     [int]$WaitSec = 45
 )
 
-Start-Sleep -Seconds $WaitSec
+# Defaults are repo-relative so the script survives a moved checkout.
+if (-not $LogPath) { $LogPath = Join-Path (Split-Path $PSScriptRoot -Parent) 'boot-history.log' }
+$fm = Join-Path $PSScriptRoot 'force-mode.ps1'
 
-$fm = 'C:\Users\Emilelu\Documents\deepseek-harness\default-workspace\force-mode.ps1'
+Start-Sleep -Seconds $WaitSec
 
 $ts = Get-Date -Format 'yyyy-MM-dd HH:mm:ss'
 $boot = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime
@@ -56,6 +58,9 @@ $labels = @{
     '0430C9941059A1DF6C07679E6D59392C' = 'v2'
     'A519F91A4DA9ABF8C5F8794BB4300C4A' = 'v3'
     'VER_32.0.15.7700' = '577+v1'
+    '259595445244BA40EF5C5B71E4A305AB' = 'v7'
+    '8BA1784F4A6A8AE00EA92C32048D0EF8' = 'v8'
+    'F09BFB16CECC694F088610DD8DD0238F' = 'v9'
 }
 $sum = '  --- summary by driver ---'
 foreach ($h in $groups.Keys) {

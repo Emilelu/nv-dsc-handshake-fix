@@ -7,3 +7,4 @@ drs-backup/
 *.cer
 # runtime logs
 tools/force-mode.log
+boot-history.log

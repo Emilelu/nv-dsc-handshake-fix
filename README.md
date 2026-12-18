@@ -307,8 +307,14 @@ powershell -ExecutionPolicy Bypass -File tools\force-mode.ps1 -List
 ```
 
 The 4K row must list `50, 59, 60, 100, 120, 152`. `tools/record-boot.ps1` logs the driver
-hash and whether 152 Hz was present, once per boot, so cold-boot statistics accumulate
-by themselves.
+hash and whether 152 Hz was present into `boot-history.log` (repo root, gitignored). It is
+not registered as a scheduled task by default — to accumulate cold-boot statistics
+automatically, run it at logon:
+
+```
+schtasks /create /tn "nv-dsc-boot-record" /sc onstart /ru SYSTEM /rl highest ^
+  /tr "powershell -NoProfile -ExecutionPolicy Bypass -File <repo>\tools\record-boot.ps1"
+```
 
 ## Known limitations
 
