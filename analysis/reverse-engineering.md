@@ -414,3 +414,14 @@ v10 replaces the three failure-log blocks with in-place retry stubs (same length
 Counter at [rbp-0x60] / [rbp-0x64] / [rbp-0x68] (sentinel 0x5A5A5A5A), 8 attempts,
 KeStallExecutionProcessor(1000) between tries, then give up to the original continuation
 (0x140056646 / 0x140056b9e / 0x140056c9a).
+
+## v11 — bounded retry (v10 counter bug fix)
+
+v10's stub: `mov eax,[rbp-0x60]; cmp eax,0x5A5A5A5A; jne init; dec eax; ...; init: mov [rbp-0x60],8`.
+The sentinel 0x5A5A5A5A was never written, so every entry took `jne init` and reset the
+counter to 8 — an infinite 1 ms retry loop if the AUX op keeps failing.
+
+v11: `mov eax,[rbp-0x60]; cmp eax,8; ja init; dec eax; mov [rbp-0x60],eax; jnz delay;
+jmp giveup; init: mov [rbp-0x60],8; delay: mov ecx,1000; call KeStallExecutionProcessor;
+jmp retry`. Stack garbage > 8 → initialise to 8; then 8→7→…→1→0 → giveup.
+Same three sites/lengths as v10 (0x140056617 47 B, 0x140056aec 178 B, 0x140056bea 176 B).

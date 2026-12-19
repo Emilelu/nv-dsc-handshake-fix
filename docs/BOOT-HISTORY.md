@@ -57,3 +57,12 @@ failure path and the override never ran — v9 NOPs that branch (`0x1400519c1`).
 - After `pnputil /disable-device` + `/enable-device` the mode list showed 152 again
   (378 modes, 4K modes 6) with driver MD5 `DE4F9401…`.
 - No boot sample yet — next cold boot will tell whether the black-screen mode is gone.
+
+## 2026-12-19 17:09 — v10 replaced by v11 (counter bug)
+
+- v10 applied 17:02; disassembly review found the counter never decremented
+  (`cmp eax,0x5A5A5A5A; jne init` with no sentinel write) → infinite 1 ms retry loop on
+  persistent AUX failure. No boot happened with v10.
+- v11 = same three stub sites, bounded counter (`cmp eax,8; ja init; dec eax; jz giveup`),
+  8 tries × 1 ms. Signed MD5 `9E65B787…`, applied 17:09; mode list 378 / 152 OK.
+- No boot sample yet.
