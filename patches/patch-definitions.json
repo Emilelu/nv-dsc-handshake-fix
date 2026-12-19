@@ -153,6 +153,56 @@
         "patched": "B803000000",
         "description": "same as v8: movzx eax,byte [rsp+0x40] -> mov eax,3 (force DSC bits)"
       }
+    ],
+    "v10": [
+      {
+        "name": "assessLink_force_dsc_read",
+        "rva": "0x31C96",
+        "file_offset": "0x31496",
+        "original": "0F8468040000",
+        "patched": "909090909090",
+        "description": "same as v7: NOP the link-toggled gate in assessLink"
+      },
+      {
+        "name": "getDSCSupport_bypass_read_failure",
+        "rva": "0x519C1",
+        "file_offset": "0x511C1",
+        "original": "7524",
+        "patched": "9090",
+        "description": "NOP the jne 0x519E7: the AUX-read failure branch. Without this the forced cap byte at 0x519C3 is only reached when the read succeeds; on a cold boot the read can fail while the sink is waking."
+      },
+      {
+        "name": "getDSCSupport_force_cap",
+        "rva": "0x519C3",
+        "file_offset": "0x511C3",
+        "original": "0FB6442440",
+        "patched": "B803000000",
+        "description": "same as v8: movzx eax,byte [rsp+0x40] -> mov eax,3 (force DSC bits)"
+      },
+      {
+        "name": "setDscEnable_retry_read",
+        "rva": "0x56617",
+        "file_offset": "0x55e17",
+        "original": "488D157255CA00B904000000E8089F5301BA0000C20BB96E484498E8A9830800BA0000C20BB96E484440E89A830800",
+        "patched": "8B45A03D5A5A5A5A7509FFC88945A07509EB1CC745A008000000B9E8030000FF15C429DB00EB8FCCCCCCCCCCCCCCCC",
+        "description": "in-place retry stub replacing the failure-log block of setDscEnable: retries the DPCD 0x160 AUX op (8 attempts, 1 ms KeStallExecutionProcessor) before giving up; counter in [rbp-0x60]/[rbp-0x64]/[rbp-0x68] with 0x5A5A5A5A sentinel"
+      },
+      {
+        "name": "setDscEnable_retry_write1",
+        "rva": "0x56aec",
+        "file_offset": "0x562ec",
+        "original": "488B8F88010000488D55A7488B01488B4048FF15B42FDB004C8D45FF448BCB4C8BD839583C76554585C97E0741C6002E49FFC0418BC1418B0C834D8D148383F90A7213B8CDCCCCCCF7E1C1EA0380C23041881049FFC0418B0AB8CDCCCCCCF7E141FFC1C1EA038D049203C02BC880C13041880849FFC0453B4B3C72AB418818488D152E53CA004C8D45FFB904000000E8B0995301BA0000970CB96E484498E8517E0800BA0000970CB96E484440E8427E0800",
+        "patched": "8B459C3D5A5A5A5A750CFFC889459C750CE99C000000C7459C08000000B9E8030000FF15EC24DB00EB93CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+        "description": "in-place retry stub replacing the failure-log block of setDscEnable: retries the DPCD 0x160 AUX op (8 attempts, 1 ms KeStallExecutionProcessor) before giving up; counter in [rbp-0x60]/[rbp-0x64]/[rbp-0x68] with 0x5A5A5A5A sentinel"
+      },
+      {
+        "name": "setDscEnable_retry_write2",
+        "rva": "0x56bea",
+        "file_offset": "0x563ea",
+        "original": "488B8F78040000488B11488B4248488D55A7FF15B62EDB004C8BD04C8D4DFF39583C7655669085DB7E0741C6012E49FFC1418B0C9A4D8D049A83F90A7213B8CDCCCCCCF7E1C1EA0380C23041881149FFC1458B00B8CDCCCCCC41F7E0FFC3C1EA038D049203C0442BC04180C03045880149FFC1413B5A3C72AD4C8D45FF41C60100488D159E52CA00B904000000E8B4985301BA0000A20CB96E484498E8557D0800BA0000A20CB96E484440E8467D0800",
+        "patched": "8B45983D5A5A5A5A750CFFC8894598750CE99A000000C7459808000000B9E8030000FF15EE23DB00EB93CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+        "description": "in-place retry stub replacing the failure-log block of setDscEnable: retries the DPCD 0x160 AUX op (8 attempts, 1 ms KeStallExecutionProcessor) before giving up; counter in [rbp-0x60]/[rbp-0x64]/[rbp-0x68] with 0x5A5A5A5A sentinel"
+      }
     ]
   },
   "builds": {
@@ -305,10 +355,60 @@
             "patched": "B803000000",
             "description": "same as v8: movzx eax,byte [rsp+0x40] -> mov eax,3 (force DSC bits)"
           }
+        ],
+        "v10": [
+          {
+            "name": "assessLink_force_dsc_read",
+            "rva": "0x31C96",
+            "file_offset": "0x31496",
+            "original": "0F8468040000",
+            "patched": "909090909090",
+            "description": "same as v7: NOP the link-toggled gate in assessLink"
+          },
+          {
+            "name": "getDSCSupport_bypass_read_failure",
+            "rva": "0x519C1",
+            "file_offset": "0x511C1",
+            "original": "7524",
+            "patched": "9090",
+            "description": "NOP the jne 0x519E7: the AUX-read failure branch. Without this the forced cap byte at 0x519C3 is only reached when the read succeeds; on a cold boot the read can fail while the sink is waking."
+          },
+          {
+            "name": "getDSCSupport_force_cap",
+            "rva": "0x519C3",
+            "file_offset": "0x511C3",
+            "original": "0FB6442440",
+            "patched": "B803000000",
+            "description": "same as v8: movzx eax,byte [rsp+0x40] -> mov eax,3 (force DSC bits)"
+          },
+          {
+            "name": "setDscEnable_retry_read",
+            "rva": "0x56617",
+            "file_offset": "0x55e17",
+            "original": "488D157255CA00B904000000E8089F5301BA0000C20BB96E484498E8A9830800BA0000C20BB96E484440E89A830800",
+            "patched": "8B45A03D5A5A5A5A7509FFC88945A07509EB1CC745A008000000B9E8030000FF15C429DB00EB8FCCCCCCCCCCCCCCCC",
+            "description": "in-place retry stub replacing the failure-log block of setDscEnable: retries the DPCD 0x160 AUX op (8 attempts, 1 ms KeStallExecutionProcessor) before giving up; counter in [rbp-0x60]/[rbp-0x64]/[rbp-0x68] with 0x5A5A5A5A sentinel"
+          },
+          {
+            "name": "setDscEnable_retry_write1",
+            "rva": "0x56aec",
+            "file_offset": "0x562ec",
+            "original": "488B8F88010000488D55A7488B01488B4048FF15B42FDB004C8D45FF448BCB4C8BD839583C76554585C97E0741C6002E49FFC0418BC1418B0C834D8D148383F90A7213B8CDCCCCCCF7E1C1EA0380C23041881049FFC0418B0AB8CDCCCCCCF7E141FFC1C1EA038D049203C02BC880C13041880849FFC0453B4B3C72AB418818488D152E53CA004C8D45FFB904000000E8B0995301BA0000970CB96E484498E8517E0800BA0000970CB96E484440E8427E0800",
+            "patched": "8B459C3D5A5A5A5A750CFFC889459C750CE99C000000C7459C08000000B9E8030000FF15EC24DB00EB93CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+            "description": "in-place retry stub replacing the failure-log block of setDscEnable: retries the DPCD 0x160 AUX op (8 attempts, 1 ms KeStallExecutionProcessor) before giving up; counter in [rbp-0x60]/[rbp-0x64]/[rbp-0x68] with 0x5A5A5A5A sentinel"
+          },
+          {
+            "name": "setDscEnable_retry_write2",
+            "rva": "0x56bea",
+            "file_offset": "0x563ea",
+            "original": "488B8F78040000488B11488B4248488D55A7FF15B62EDB004C8BD04C8D4DFF39583C7655669085DB7E0741C6012E49FFC1418B0C9A4D8D049A83F90A7213B8CDCCCCCCF7E1C1EA0380C23041881149FFC1458B00B8CDCCCCCC41F7E0FFC3C1EA038D049203C0442BC04180C03045880149FFC1413B5A3C72AD4C8D45FF41C60100488D159E52CA00B904000000E8B4985301BA0000A20CB96E484498E8557D0800BA0000A20CB96E484440E8467D0800",
+            "patched": "8B45983D5A5A5A5A750CFFC8894598750CE99A000000C7459808000000B9E8030000FF15EE23DB00EB93CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+            "description": "in-place retry stub replacing the failure-log block of setDscEnable: retries the DPCD 0x160 AUX op (8 attempts, 1 ms KeStallExecutionProcessor) before giving up; counter in [rbp-0x60]/[rbp-0x64]/[rbp-0x68] with 0x5A5A5A5A sentinel"
+          }
         ]
       },
       "marketing_version": "610.88",
-      "status": "CURRENT: v9 (applied 2026-12-18 13:05). Boots 13:45:09, 14:34:34, 17:21:41, 09:23:38, 12:23:59, 13:22:29, 16:21:34 -> 152 in mode list 6/6. 12-19 16:21:34: external screen black until Win+P (new failure mode; see docs/BOOT-HISTORY.md). v9 = v7 + v8 + NOP the AUX-failure jne at 0x519C1. History: v7 1/2; v8 2/3 (failed 12:49 cold boot: AUX read failed while the monitor woke, and v8 override sat on the success path only). Earlier: v1 0/2, v2 6/8, v3 1/1 then HARD FREEZE (do not use), v4 broken, v5 rejected, v6 failed (AUX read is not a retry problem). Current machine: testsigning=Yes, Test Mode watermark.",
+      "status": "CURRENT: v10 (applied 2026-12-19 17:02). v10 = v9 + three in-place retry stubs in setDscEnable (DPCD 0x160 read + two writes), 8 tries x 1 ms each, replacing the failure-log blocks (0x140056617 / 0x140056aec / 0x140056bea). v9: 6/6 boots had 152 in mode list, but the 12-19 16:21:34 boot left the external screen black until Win+P (first DSC enable at boot fails silently). Earlier: v7 1/2; v8 2/3; v1-v6 failed (v3 hard freeze). Current machine: testsigning=Yes, Test Mode watermark.",
       "expected_hashes": {
         "original": "412cb552e064341dc5f43b2772563b89",
         "v7_unsigned": "ac6758df8410bcdace9e911f823e14f8",
@@ -316,7 +416,9 @@
         "v8_unsigned": "e32bf41ed5e51b0ed6856350dc3510bf",
         "v8_signed": "8ba1784f4a6a8ae00ea92c32048d0ef8",
         "v9_unsigned": "deec7a761d2f0132455abbecf4454499",
-        "v9_signed": "f09bfb16cecc694f088610dd8dd0238f"
+        "v9_signed": "f09bfb16cecc694f088610dd8dd0238f",
+        "v10_unsigned": "39269cfcdd66b910cece8493cc127d16",
+        "v10_signed": "de4f9401848e42ced25a118ae920dd8b"
       },
       "hash_note": "Signing changes the file hash, so the patched-but-unsigned and signed hashes differ. apply_patch.py output for v3 is f086ea92…; after signtool it becomes a519f91a…"
     },

@@ -397,3 +397,20 @@ Cold boot 13:45:09 (after shutdown): 152 Hz present, 378 modes, 4K modes 6. Boot
 Further boots 12-18 17:21:41, 12-19 09:23:38, 12:23:59, 13:22:29, 16:21:34: 152 in list 6/6.
 On 12-19 16:21:34 the external screen was black until Win+P was cycled several times —
 the mode was set (current=152) but the display did not light. See docs/BOOT-HISTORY.md.
+
+## v10 — retry the DPCD 0x160 DSC-enable AUX ops in setDscEnable
+
+12-19 16:21:34 boot: 152 in the mode list, current=152, but the external screen was
+black until Win+P. `setDscEnable` (0x1400564f0) does one DPCD 0x160 read (vtable+0x1b0)
+and up to two writes (vtable+0x1b8); on failure it logs and returns false, and the
+`setDeviceDscState` callers treat that as non-fatal (`call 0x140071b30`, continue).
+
+v10 replaces the three failure-log blocks with in-place retry stubs (same length):
+
+- 0x140056617 (47 B): retry the 0x160 read; retry jumps back to 0x1400565cd
+- 0x140056aec (178 B): retry write #1; retry jumps back to 0x140056aa9
+- 0x140056bea (176 B): retry write #2; retry jumps back to 0x140056ba7
+
+Counter at [rbp-0x60] / [rbp-0x64] / [rbp-0x68] (sentinel 0x5A5A5A5A), 8 attempts,
+KeStallExecutionProcessor(1000) between tries, then give up to the original continuation
+(0x140056646 / 0x140056b9e / 0x140056c9a).

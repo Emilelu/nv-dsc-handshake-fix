@@ -21,15 +21,16 @@ corrected 2026-12-15.)
 ## Current configuration
 
 ```
-Driver   610.88 (32.0.16.1088) + v9 patch (F09BFB16…)
+Driver   610.88 (32.0.16.1088) + v10 patch (DE4F9401…)
 Display  3840x2160 @ 152 Hz, 12 bpc, RGB
 G-Sync   enabled
 Boot     testsigning = Yes  →  Test Mode watermark
 ```
 
-**v9 is the current patch** (applied 2026-12-18 13:05). v9 = v7 + v8 + one more NOP.
-It closed the last hole: v8 forced the DSC capability byte only on the *success* path,
-so when the DPCD 0x60 AUX read failed the code still bailed to the failure path.
+**v10 is the current patch** (applied 2026-12-19 17:02). v10 = v9 + three in-place
+retry stubs in `setDscEnable` (`0x140056617`, `0x140056aec`, `0x140056bea`): the DPCD
+0x160 AUX read and the two writes are retried 8×1 ms before the failure path is taken.
+v9 itself = v7 + v8 + one more NOP.
 
 1. **v7** — in `assessLink`, NOP the `je` that skips the DSC-caps read when no HPD
    long-pulse has set the "link state toggled" flag (`0x140031c96`).
@@ -196,6 +197,7 @@ before writing.
 | v7 | `assessLink`: NOP the "link toggled" gate (`0x140031c96`) | 1 / 2 cold boots (152, then 60) | insufficient alone |
 | v8 | v7 + force the capability byte (`0x1400519c3` → `mov eax,3`) | 2 / 3 cold boots (failed 12:49 after overnight power-off) | closes the success path only — AUX-read failure still bails |
 | **v9** | v8 + NOP the AUX-failure branch (`0x1400519c1` `jne`) | **6 / 6 boots so far — 152 in mode list** (1 boot: black until Win+P) | **current candidate** |
+| **v10** | v9 + 3 retry stubs in `setDscEnable` (DPCD 0x160 read + writes, 8×1 ms) | **applied 17:02 — no boot sample yet** | **current candidate** |
 
 **So the retry idea was wrong** — the read is not failing. The gate is upstream
 (`assessLink`) and the capability value itself; that is what v7/v8/v9 target.
@@ -262,6 +264,26 @@ through to the forced `mov eax,3` regardless of the read result.
 
 Cold boot at 13:45:09 (after a shutdown) with v9: 152 Hz present, 378 modes, 4K modes 6.
 Second boot at 14:34:34 (after a Start-menu restart at 14:21): 152 Hz present again.
+
+### v10 — retry the DPCD 0x160 DSC-enable AUX ops
+
+The 12-19 16:21:34 boot had 152 in the mode list and `current=152`, but the external
+screen stayed black until Win+P was cycled. Reading: the first DSC enable at boot can
+fail silently (`setDscEnable` → DPCD 0x160 via AUX; on failure the callers only log).
+
+v10 replaces the three failure-log blocks inside `setDscEnable` (`0x1400564f0`) with
+in-place retry stubs (same length, no cave):
+
+| Region | RVA | Bytes | What it retries |
+|---|---|---|---|
+| `setDscEnable_retry_read` | 0x56617 | 47 | the DPCD 0x160 **read** (getDscEnable) |
+| `setDscEnable_retry_write1` | 0x56aec | 178 | write #1 of 0x160 (before `r13d`) |
+| `setDscEnable_retry_write2` | 0x56bea | 176 | write #2 of 0x160 (before `r12d`) |
+
+Each stub: counter in `[rbp-0x60]` / `[rbp-0x64]` / `[rbp-0x68]` (sentinel 0x5A5A5A5A),
+8 attempts, `KeStallExecutionProcessor(1000)` = 1 ms between tries, then jumps back to
+the setup of the AUX call; on success continues where the original success branch went;
+on exhaustion falls through to the original continuation (log path removed).
 
 ### 577.00 — every attempt failed
 

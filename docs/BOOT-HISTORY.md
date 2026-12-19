@@ -49,3 +49,11 @@ failure path and the override never ran — v9 NOPs that branch (`0x1400519c1`).
   `0x14004cf3e`).
 - The mode-list gate is fixed (6/6); this is the second half of the problem: the first
   DSC enable at boot can fail silently.
+
+## 2026-12-19 17:02 — v10 applied
+
+- v10 = v9 + three in-place retry stubs in `setDscEnable` (DPCD 0x160 read + two writes,
+  8 tries × 1 ms) — see README "v10" section.
+- After `pnputil /disable-device` + `/enable-device` the mode list showed 152 again
+  (378 modes, 4K modes 6) with driver MD5 `DE4F9401…`.
+- No boot sample yet — next cold boot will tell whether the black-screen mode is gone.
