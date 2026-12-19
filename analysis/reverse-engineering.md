@@ -670,3 +670,25 @@ slot+0x118 takes args / returns computed values: 0x1400dbb60 (jmp thunk), 0x1400
 (`lea eax,[rdx+rdx*2]; shl eax,8; add eax,0x480`), 0x1400177e0 (`shl edx,0xa; lea eax,[rdx+0x209c]`),
 0x1400199c0 (`mov eax,0x33c`), 0x140019c20 (`mov eax,0x348`), 0x1400c58d0 (`mov eax,0x160`).
 To resolve next: check which large vtable (size >= 0x2d8) has such a +0x118.
+
+### Round 19: large vtables (>=0x2d8) enumerated — 41, none is an obvious link-rate getter
+
+Filtered the 221 vtable-like runs down to 41 with >= 0x2d8 bytes (so they actually have a +0x2d0
+slot the funclet calls). +0x118 slot targets fall into these groups:
+- jmp thunks (0x1400dbb60): 0x140e29a10, 0x140e47030, 0x140e48148, 0x140e4a130
+- edx-arg arithmetic: 0x1400177c0 `(edx*3)<<8 + 0x480` (0x140e2c6c0, 0x140e2dd60, 0x140e2f268,
+  0x140e30770); 0x1400177e0 `(edx<<10)+0x209c` (0x140e31c78, 0x140e34c20, 0x140e37fa8, 0x140e3a150);
+  0x1400177d0 `(edx<<11)+0x209c` (0x140e3bd40)
+- constants: 0x1400199c0 0x33c (0x140e35528, 0x140e388f0), 0x140019c20 0x348 (0x140e3c9b0)
+- boolean: 0x140006180 `mov al,1` (0x140e48808, 0x140e48d40), 0x140006170 `xor eax,eax`
+  (0x140eaa430, 0x140edfff0, 0x140ee7640, 0x140fef920), 0x14000b3b0 xor al,al (0x140e4b468)
+- DeviceImpl 0x140e494f8 +0x118 = 0x1400531d0 (boolean from DPCD 0x0e/0x2210 path)
+- STL-like containers (0x140e68448 etc, `mov rax,[rcx+8]`)
+- others: 0x140e47b80 (0x14002a850), 0x140e4a458 (0x14005d600), 0x140e4ab98 (0x14005feb0),
+  0x140e60c18 (0x1401549d0), 0x140fd1270 (0x140c40040), 0x1411a39a0 (0x140d0b5d0),
+  0x140eaac48 (0x1403c6d40), 0x140ee5b88 (0x140176e50), 0x140ee8e48, 0x140edc730, 0x1411a39a0 etc.
+
+None returns a DP link rate (162/270/540/810). So the limit funclet's X is probably NOT fetched via a
+"getMaxLinkRate" vtable method — re-check the funclet calling convention (maybe eax is set from
+`vtable+0x118` of a *different* structure, or the compare is on a boolean and thresholds are
+reachable only via the edx-arg arithmetic path).
