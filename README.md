@@ -448,3 +448,5 @@ Unsigned MD5 9120f3e07eef01588c869e0ac890bfba, signed 111959062befdc0eaed049a5c4
 v13 candidate result (2026-12-19 21:16:43 cold boot): FAILED — 4K=[50,59,60], 152=NO → reverted to v9 at 21:18.
 
 v14 candidate (stall-free 4-attempt retry, 21:24): black-screen hard freeze at apply (nvlddmkm id=14 21:25:10) -> forced reboot -> reverted to v9 21:32.
+
+2026-12-19 23:08:12: v9 cold boot FAILED (152 gone) → v9 7/8 (87.5%). The 6/6 was luck — v9 is not a 100% fix.

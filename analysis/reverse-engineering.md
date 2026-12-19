@@ -886,3 +886,11 @@ v14 = v9 + stall-free 4-attempt retry of the 16-byte caps read (same block 0x140
 Apply -> black screen + system hang (nvlddmkm id=14 at 21:25:10; same signature as v3). User force-rebooted
 21:28:24; the 21:29:34 boot record shows 152=YES (v14 boot after reboot), then reverted to v9 at 21:32.
 => retry-on-failure approach abandoned entirely (v12, v13, v14 all bad).
+
+### Round 33 (23:08:12): v9 cold boot FAILED -> v9 7/8 (87.5%)
+
+boot 23:08:12 with v9 (F09BFB16): record 23:09:19 = current 60, 4K=[50,59,60], 152=NO.
+=> v9 is NOT a 100% fix: the 6/6 was luck. All earlier inferences that v12/v13/v14 "caused" the loss are
+   suspect too (could be the same intermittent).
+Tried to restore: GPU disable/enable (23:11) -> still 60; monitor PnP soft-replug (23:11:59) -> still 60;
+user Win+P (23:12) -> force-mode still shows 3840x2160@60 / 375 modes / 4K [50,59,60].

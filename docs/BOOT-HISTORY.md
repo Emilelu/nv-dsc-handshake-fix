@@ -133,3 +133,12 @@ To isolate: (a) on v9, plug HDMI back -> see if 152 disappears / artifacts retur
 - 21:28:24 强制重启；21:29:34 boot record：`current=3840x2160@152 | 4K=[50,59,60,100,120,152] | 152=YES | drv=DBA96CA2`（重启后 v14 这一次 boot 是 152）。
 - 21:32 回退 v9（F09BFB16）→ 152 正常。
 - 结论：v14 在应用（disable/enable）时引起硬死机（与 v3 同级的 nvlddmkm id=14 签名）→ 这条「失败块重试」线彻底放弃。当前 v9。
+
+## 2026-12-19 23:08:12 — v9 cold boot FAILED too (152 gone) → v9 7/8
+
+- boot 23:08:12, record 23:09:19: `current=3840x2160@60 | 4K=[50,59,60] | 152=NO | drv=F09BFB16` (v9).
+- **v9 7/8 (87.5%)** — the 6/6 streak was luck; v9 is not a 100% fix.
+- Tried to restore: pnputil GPU disable/enable 23:11 → still 60; monitor PnP soft-replug 23:11:59 → still 60;
+  user did Win+P (~23:12) — force-mode -List still shows 3840x2160@60, 375 modes, 4K [50,59,60].
+- Implication: all previous "v9 = fixed" conclusions are invalid; v12–v14 failures may equally be this
+  same intermittent rather than caused by the patches.

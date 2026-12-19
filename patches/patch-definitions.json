@@ -710,7 +710,7 @@
         ]
       },
       "marketing_version": "610.88",
-      "status": "CURRENT: v9 (reverted 2026-12-19 21:32). v14 (v9 + stall-free 4-attempt retry on the 16-byte caps read) caused a black-screen hard freeze at apply (nvlddmkm id=14 at 21:25:10) -> forced reboot 21:28:24 -> reverted. v10-v14 all failed candidates. v9 (F09BFB16): 6/6 boots 152 in list, one (16:21:34) black screen until Win+P. Earlier: v7 1/2; v8 2/3; v1-v6 failed (v3 hard freeze).",
+      "status": "CURRENT: v9 (F09BFB16) — but v9 just failed a cold boot (23:08:12 -> 152=NO), v9 now 7/8 (87.5%): the 6/6 streak was luck, v9 is NOT a 100% fix. v10-v14 all failed candidates. v9 record: 7/8 boots 152, one (16:21:34) black screen until Win+P.",
       "expected_hashes": {
         "original": "412cb552e064341dc5f43b2772563b89",
         "v7_unsigned": "ac6758df8410bcdace9e911f823e14f8",
