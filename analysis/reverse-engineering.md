@@ -603,3 +603,23 @@ the EH scope tables, not by direct calls).
 - 0x4b5ae (funclet 2) appears only in .pdata (its own RUNTIME_FUNCTION entries).
 - No UNWIND_INFO handler-data scope table references the funclet RVAs in a simple back-search
   (limited scan of 512-byte handler-data windows) — so the EH parent link is not via direct RVA.
+
+### ConnectorImpl vtable slots (round 16)
+
+ConnectorImpl vtable base ~0x140e48808 (walked back from notifyAttachBegin 0x14003d520 at 0xe45ea0).
+Slots: +0x118 -> 0x140006180 (`mov al,1; ret`), +0x2d0 -> 0x140045ab0 (jmp [rcx+0x30]->vtable+0x220),
++0x148 -> 0x14003a2a0, +0x150 -> 0x140045310.
+
+So the limit funclet's `[rbp+0x30]` object is a ConnectorImpl (vtable+0x118 returns 1 = true, the
+constant). Then in the funclet `cmp eax,0xa2` uses eax=1 -> always below thresholds -> **no limit is
+inserted when vtable+0x118 is the ConnectorImpl slot**... i.e. the X compared against 162/270/540/810
+is NOT a clock — it is the boolean from ConnectorImpl::+0x118. Therefore those insert calls are
+*conditional on the DSC-capability path* (they only run when the branch that reached the funclet was
+taken) — the values inserted are fixed ceilings (162/270/540/810) that represent max pixel clock for
+that connector's link budget.
+
+### setDscEnable frame arithmetic (recheck)
+
+push rbp,r12,r13,r14,r15 (5*8=0x28); `lea rbp,[rsp-0x37]`; `sub rsp,0xd0`.
+=> rbp = rsp_entry-0x5f, frame bottom rsp_entry-0xf8, cookie at [rbp+0x2f].
+`rbp-0x60` = rsp_entry-0xbf (inside frame, untouched: used slots are 0xd,0x11,0x15,0x17,0x18,0x19,0x59).
