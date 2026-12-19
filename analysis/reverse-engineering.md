@@ -867,3 +867,15 @@ DO execute at boot (the AUX read / DPCD 0x160 read/write failures are common at 
 (e.g. per device / per attempt), each retry adds 200ms -> blows a timing budget -> the display
 enumeration comes out with only 50/59/60.
 Conclusion: stop adding stalls; consider a stall-free (immediate, tiny) retry if any.
+
+### Round 32 — proposal only (NOT applied): a stall-free micro-retry candidate
+
+Given round 30's conclusion (the stalls, not the retry idea per se, may be what killed the
+152 list), a minimal candidate would drop KeStall entirely:
+
+- same block 0x140055eef (replaces the 16-byte caps read failure-log block, 158 B available);
+- no KeStallExecutionProcessor; just redo the getDpcdData call a few times immediately
+  (e.g. 4 attempts total, ~zero added latency);
+- same success -> 0x140055f8d / exhausted -> xor al,al; jmp 0x140055fa2.
+Risk: without a delay the sink likely isn't readier than on the first try (low expected value).
+Not built, not applied — needs user approval first.
