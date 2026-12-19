@@ -523,3 +523,13 @@ Returns eax==0 on success (caller treats nonzero as failure).
   - 0x140043cfb/0x140043d1c: `[dev+0x3a5]=[r15+0x44]`, `[dev+0x3a6]=[r15+0x48]` — copied from the
     descriptor/EDID caps struct r15 (this is what getDpcdData's "0x3a5==4 && 0x3a6==0 -> *out=4 -> fail"
     special case reads).
+
+### DeviceImpl construction sites (callers of ctor 0x14004f5c0)
+
+Only two callers exist:
+- 0x140043add in `processNewDevice` 0x1400434d0 — the normal per-device construction (after zeroing a
+  buffer; stores the new device into an array at `[rbx+0x190+8*i]`), then fills the device fields
+  including `0x3a5 = [r15+0x44]`, `0x3a6 = [r15+0x48]`.
+- 0x140036a3c in the factory 0x1400369cd — the synthetic/self DSC device: sets
+  `3ab=1, 3a9=1, word[0x46d]=1, word[0x408]=0x101, vtable+0x190 call, 0x480=1, 0x478=self`.
+  No direct `call`/`jmp` reaches 0x1400369cd (only 32-bit RVAs in data/xdata tables) -> indirect use.
