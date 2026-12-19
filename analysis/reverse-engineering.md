@@ -707,3 +707,20 @@ reachable only via the edx-arg arithmetic path).
 => The funclet inserts into the list all standard link rates <= getMaxLinkRate(): 162/270/540/810 and
    1000/1350/2000 (and the flag-gated 250/500 extras) — it is the connector's supported link-rate
    list, not the 152-mode filter. So the 152 filter is still elsewhere.
+
+### Round 21: vtable+0x160 = DSC caps struct copier; the validation block before the funclet
+
+- DeviceImpl vtable+0x160 = 0x140051db0: copies the 0x50-byte DSC caps struct ([dev+0x408] via 4
+  movups: 0x408-0x457) + dword [dev+0x458] into a caller buffer, returns rdx (the buffer).
+- 170 call sites of `mov rax,[rax+0x160]; call`. DisplayPort-relevant ones: 0x14003b9cd (funclet 1),
+  0x14004b582 (funclet 2 parent path), 0x14003ac3c, 0x14003acba, 0x140038778, 0x14003b927.
+- The block 0x14004b4e6-0x14004b577 (most of the parent function body):
+  - reads [connector+0x30]->vtable+0xf8 (bitmask) into ebx; [rbp+0x28]+0x18 -> vtable+0x10 -> eax;
+    r14d = eax & ebx; r15b = (r14d>>1)&1; r12b = r14b&1; r14b = (r14d>>2)&1  (three capability bits)
+  - `vtable+0x158` on [rbp+0x28] (DeviceImpl 0x409 getter) -> if false jump to 0x14004b5c6 (the funclet
+    entry with the vtable+0x150 path)
+  - if true: `[rbp+0x28]->vtable+0x160` (copy DSC caps struct) -> call `[rbp+0x30]->vtable+0x2d0`
+    (rcx=object, rdx=caps struct, r8=rsi) — a DSC caps validation method on the [rbp+0x30] object;
+    if returns false -> 0x14004b5c6 (fall into the funclet limit path)
+- Also confirms [rbp+0x28] = DeviceImpl (vtable+0x148/0x150/0x158/0x160 all DSC getters),
+  [rbp+0x30] = the object whose vtable+0x2d0 does DSC caps validation (EvoMainLink candidate).
