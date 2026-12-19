@@ -778,3 +778,17 @@ Observation for the 16:21:34 black-screen case: getDSCSupport (v9 forced) sets o
 [0x40c]. The 16-byte caps detail ([0x410]=cap[1]&0xf etc.) comes from the separate 16-byte DPCD 0x60
 read in 0x140055e80 -> parseDscCaps 0x140055880. If THAT read fails, 0x410.. stay 0 and the
 compoundQueryAttachSSTDsc takes the [0x410]==0 branch. Candidate root cause for the black screen.
+
+### Round 26: compoundQueryAttachSSTDsc — the DSC config computation (0x140035a40-0x140035c80)
+
+- 0x140035a68: checks `[rbp-0x40]==1 && [rbp-0x3c]==1 && eax==1` -> logs (0x140cfbc70 / 0x140cfbcc0 strings)
+- 0x140035ab9: computes compressed bits:
+  - rcx = [r15+0x68] (link rate/symbol); if [r15+0x76] != 0: rbx = rcx*0x258c / 2^? (use magic
+    constant 0x346dc5d63886594b); else rbx = (rcx*8 / 8) ... then `and rbx, ~7`; `rbx *= [r15+0x50]`
+- 0x140035b07-0x140035b46: calls [rdi+0x28]->vtable+0x3d8 and +0x3b8 (link/stream capability checks)
+- 0x140035b70: `[r14+0x18]=0x80`; based on [r15+0x50] (lanes?): 4 -> *0x2277, 2 -> *0x1fc6, 1 -> *0x1acc,
+  else log "unsupported" (0x140cfbd30 string) — this picks the DSC "compressed stream" constant per lane count
+- 0x140035bf2 onwards: builds the DSC config struct: [rbp+0x10]=..., [rbp+0x30]=[r15+0x60],
+  [rbp+0x46]=[r15+0x76], [rbp+0x47]=[rdi+0x679], [rbp+0x38]=[r15+0x50], [rbp+0x40]=..., [rbp+0x44],
+  then calls [rdi+0x30]->vtable+0x58 and finally the function at rbp-0x60 (DSC PPS builder).
+- The lanes constant 0x2277=8823 / 0x1fc6=8134 / 0x1acc=6860 -> the DSC throughput multipliers.
