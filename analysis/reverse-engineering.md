@@ -814,3 +814,17 @@ Callers of the 16-byte read vtable+0x1a8 = 0x140055e80: 127 sites; the DP ones i
 This is the strongest candidate for the 16:21:34 black screen: getDSCSupport forced OK (v9), so the
 152 mode is offered; the 16-byte caps read fails -> parseDscCaps not run -> caps fields 0 -> the
 attach query (compoundQueryAttachSSTDsc) builds a degenerate DSC config.
+
+### Round 28: confirm the caps read return is ignored in processNewDevice too; other writers of 0x410
+
+- processNewDevice 0x1400441f2 (vtable+0x1a8 call) -> next instr 0x1400441f8 loads vtable+8 and calls
+  it: the return value of the 16-byte caps read is NOT checked (same as assessLink 0x140031d2e).
+- Other writers of [dev+0x410]:
+  - 0x14003f3c2 (func 0x14003f364): zero-initialiser (r13d=0) wipes 0x3d0..0x436 range
+  - 0x140044c0d (func 0x140044be0): the same zero wipe (xor eax,eax)
+  - 0x1400454ed (func 0x140045320): copies caps fields from a caller struct ([rsi+0x50].. -> 0x410..)
+    -> i.e. a "set DSC caps from struct" setter, reached indirectly (funclet/vtable); not on the
+    direct read path.
+=> If the 16-byte DPCD 0x60 read fails, 0x410.. stays 0 until some other path (DSC caps setter) runs.
+   The two direct call sites (assessLink, processNewDevice) both ignore the failure.
+
