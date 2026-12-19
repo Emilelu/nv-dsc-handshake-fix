@@ -493,3 +493,18 @@ notifyAttachBegin logs "DSC Mode = DROP/SINGLE/DUAL" (strings 0x140cf6xxx series
   clear the flag (0x1400310e9), set `[rsp+0x60]=1`, and later reach 0x140031c91
   `cmp byte [rsp+0x60],0; je 0x140032104` -> the "Link state toggled, reading DSC caps now"
   block (v7 NOPs this je so it always runs).
+
+### getDpcdData (vtable+0x1b0 = 0x140051c70) — the DPCD read helper
+
+Calling convention from getDSCSupport: `(this=rcx, addr=edx, buf=r8, len=r9d, &arg5=[rsp+0x20], &arg6=[rsp+0x28])`.
+Returns eax==0 on success (caller treats nonzero as failure).
+
+- 0x140051c92: calls `vtable+0x208` (0x140054b10) — `isFakedDevice`:
+  reads `[rcx+0x338]` -> ... -> reader `+0x80` (`isMuxToDgpu`-like) and `[rcx+0x46d] != 0`.
+  If faked -> log "Device is faked, returning nack" (0x140cfb250) -> return eax=2.
+- 0x140051cb9: `test rdi,rdi / test r8,r8` (buf/out null) -> *out=0 -> return 2.
+- 0x140051ccb: `cmp byte [rbx+0x3a5],4; jne; cmp byte [rbx+0x3a6],0; jne normal`
+  special-case: `*out = 4`; return 2.
+- else: builds args for the actual AUX read via `[rcx+0x10]` vtable (`mov rax,[rcx]; call [rax]`) ->
+  passes `r9d=ebp(addr)`, `[rsp+0x28]=esi(len)`, `[rsp+0x30]=r8`, `[rsp+0x38]=rdx`, `[rsp+0x40]=0`, `[rsp+0x48]=0`
+  -> returns inner eax at 0x140051d49.
