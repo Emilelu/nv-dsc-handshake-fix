@@ -4,17 +4,22 @@ Boot events from the Windows System log (`Microsoft-Windows-Kernel-General`, id 
 "152" = whether `3840x2160 Hz options` contained 100/120/152 after the boot (from
 `tools/force-mode.ps1 -List`). Driver = the `nvlddmkm.sys` in effect for that boot.
 
-| Boot (local) | Driver | 152 | Notes |
+| Boot (local) | Driver | 152 in mode list | Notes |
 |---|---|---|---|
-| 00:44:14 | v6 | no | cold boot after v6 was applied; modes 50/59/60 |
-| 01:38:39 | stock 610.88 | yes | after v6 rollback; measured at 02:08 |
-| 02:21:18 | v7 | yes | first boot after v7 applied |
-| 02:42:46 | v7 | no | second boot on v7 — the "1 / 2" |
-| 02:55:50 | v8 | yes | applied 02:54; GPU disable/enable had also made 152 appear |
-| 02:57:20 | v8 | yes | |
-| 12:49:06 | v8 | no | after an overnight power-off (cold boot, not a restart) |
-| 13:45:09 | v9 | yes | applied 13:05; after a shutdown |
-| 14:34:34 | v9 | yes | after a Start-menu restart at 14:21 (13 min gap) |
+| 12-18 00:44:14 | v6 | no | cold boot after v6 was applied; modes 50/59/60 |
+| 12-18 01:38:39 | stock 610.88 | yes | after v6 rollback; measured at 02:08 |
+| 12-18 02:21:18 | v7 | yes | first boot after v7 applied |
+| 12-18 02:42:46 | v7 | no | second boot on v7 — the "1 / 2" |
+| 12-18 02:55:50 | v8 | yes | applied 02:54; GPU disable/enable had also made 152 appear |
+| 12-18 02:57:20 | v8 | yes | |
+| 12-18 12:49:06 | v8 | no | after an overnight power-off (cold boot, not a restart) |
+| 12-18 13:45:09 | v9 | yes | applied 13:05; after a shutdown |
+| 12-18 14:34:34 | v9 | yes | after a Start-menu restart at 14:21 (13 min gap) |
+| 12-18 17:21:41 | v9 | yes | shutdown.exe at 17:14 → power on |
+| 12-19 09:23:38 | v9 | yes | Explorer restart 09:19 |
+| 12-19 12:23:59 | v9 | yes | after power-off 09:58 → power on |
+| 12-19 13:22:29 | v9 | yes | Explorer restart 13:16 |
+| 12-19 16:21:34 | v9 | yes | 152 in list and current=152 at 16:22:49 — but the **external screen was black** until Win+P was cycled several times |
 
 Counts:
 
@@ -22,9 +27,25 @@ Counts:
 |---|---|
 | v7 | 1 / 2 |
 | v8 | 2 / 3 |
-| v9 | 2 / 2 (so far) |
+| v9 | 6 / 6 (so far) — mode list only; see the 12-19 16:21:34 black-screen note |
 
 Why the 12:49 (v8) boot failed: v8's forced capability byte only ran when the DPCD 0x60
 AUX read succeeded (`0x519c3` on the success path). After the overnight power-off the
 AUX read failed while the monitor was still waking, the `jne 0x519e7` jumped to the
 failure path and the override never ran — v9 NOPs that branch (`0x1400519c1`).
+
+## 2026-12-19 16:21:34 — black screen after boot (new failure mode)
+
+- boot 16:21:34 (Explorer restart at 16:19:53); at 16:22:49 `boot-history.log` says
+  `current=3840x2160@152/32bpp | 4K=[50,59,60,100,120,152] | 152=YES | drv=F09BFB16…`.
+- User: the **external screen was black**; pressing **Win+P** (projection mode) several
+  times made it light. After that, 152 Hz works normally (current=152).
+- No nvlddmkm event, no DxgKrnl operational event in that window.
+- Reading: with v9 forcing the DSC capability, the 152 mode is offered and *set*, but the
+  first mode set at boot can leave the sink dark. Candidate mechanism: the DSC enable
+  write (DPCD 0x160 in `setDscEnable`, `0x1400564f0`) fails because the sink is not ready
+  yet. `setDeviceDscState` callers treat a false return as non-fatal — after the call they
+  only `call 0x140071b30` and continue (`0x14003de1a`, `0x14003ea6e`, `0x14004c41a`,
+  `0x14004cf3e`).
+- The mode-list gate is fixed (6/6); this is the second half of the problem: the first
+  DSC enable at boot can fail silently.

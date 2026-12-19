@@ -44,7 +44,7 @@ Cold-boot history on this line (152 Hz present after power-on, no cable re-plug)
 |---|---|
 | v7 | 1 / 2 |
 | v8 | 2 / 3 (failed at 12:49 after an overnight power-off) |
-| **v9** | **2 / 2 so far** (13:45:09 after a shutdown; 14:34:34 after a restart) |
+| **v9** | **6 / 6 so far** — 152 in the mode list; 12-19 16:21:34 boot: screen stayed black until Win+P |
 
 **The samples are small.** Treat v9 as a candidate that fixed the last known hole, not
 as proof of 100%.
@@ -195,7 +195,7 @@ before writing.
 | v6 | in-place retry of the DPCD 0x60 AUX read (8 × 1 ms) | **cold boot still 50/59/60, no nvlddmkm error** | **failed** — the read succeeds, the sink reports DSC=0 |
 | v7 | `assessLink`: NOP the "link toggled" gate (`0x140031c96`) | 1 / 2 cold boots (152, then 60) | insufficient alone |
 | v8 | v7 + force the capability byte (`0x1400519c3` → `mov eax,3`) | 2 / 3 cold boots (failed 12:49 after overnight power-off) | closes the success path only — AUX-read failure still bails |
-| **v9** | v8 + NOP the AUX-failure branch (`0x1400519c1` `jne`) | **2 / 2 boots so far (13:45:09, 14:34:34)** | **current candidate** |
+| **v9** | v8 + NOP the AUX-failure branch (`0x1400519c1` `jne`) | **6 / 6 boots so far — 152 in mode list** (1 boot: black until Win+P) | **current candidate** |
 
 **So the retry idea was wrong** — the read is not failing. The gate is upstream
 (`assessLink`) and the capability value itself; that is what v7/v8/v9 target.
@@ -327,7 +327,9 @@ schtasks /create /tn "nv-dsc-boot-record" /sc onstart /ru SYSTEM /rl highest ^
 
 ## Known limitations
 
-- **v9 sample is small** — 2 / 2 cold boots at the time of writing (v8 was 2 / 3).
+- **v9: 6 / 6 boots had 152 in the mode list**, but the 12-19 16:21:34 boot left the
+external screen black until Win+P was cycled several times — forcing the capability
+moves the failure from "152 missing" to "152 set but the screen is dark".
   Longer observation is still running.
 - **v9 forces the DSC capability bits to "supported"** (`mov eax,3`) and skips the
   AUX-failure branch. It does not prove the sink reported DSC; it overrides what it

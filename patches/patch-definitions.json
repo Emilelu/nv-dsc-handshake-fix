@@ -308,7 +308,7 @@
         ]
       },
       "marketing_version": "610.88",
-      "status": "CURRENT: v9 (applied 2026-12-18 13:05). Boots 13:45:09 and 14:34:34 -> 152 present (2/2 so far). v9 = v7 + v8 + NOP the AUX-failure jne at 0x519C1. History: v7 1/2; v8 2/3 (failed 12:49 cold boot: AUX read failed while the monitor woke, and v8 override sat on the success path only). Earlier: v1 0/2, v2 6/8, v3 1/1 then HARD FREEZE (do not use), v4 broken, v5 rejected, v6 failed (AUX read is not a retry problem). Current machine: testsigning=Yes, Test Mode watermark.",
+      "status": "CURRENT: v9 (applied 2026-12-18 13:05). Boots 13:45:09, 14:34:34, 17:21:41, 09:23:38, 12:23:59, 13:22:29, 16:21:34 -> 152 in mode list 6/6. 12-19 16:21:34: external screen black until Win+P (new failure mode; see docs/BOOT-HISTORY.md). v9 = v7 + v8 + NOP the AUX-failure jne at 0x519C1. History: v7 1/2; v8 2/3 (failed 12:49 cold boot: AUX read failed while the monitor woke, and v8 override sat on the success path only). Earlier: v1 0/2, v2 6/8, v3 1/1 then HARD FREEZE (do not use), v4 broken, v5 rejected, v6 failed (AUX read is not a retry problem). Current machine: testsigning=Yes, Test Mode watermark.",
       "expected_hashes": {
         "original": "412cb552e064341dc5f43b2772563b89",
         "v7_unsigned": "ac6758df8410bcdace9e911f823e14f8",
