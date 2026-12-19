@@ -21,7 +21,7 @@ corrected 2026-12-15.)
 ## Current configuration
 
 ```
-Driver   610.88 (32.0.16.1088) + v9 patch (F09BFB16…)  [v10-v12 reverted 18:45]
+Driver   610.88 (32.0.16.1088) + v13 candidate (11195906…)  [v10-v12 reverted 18:45]
 Display  3840x2160 @ 152 Hz, 12 bpc, RGB
 G-Sync   enabled
 Boot     testsigning = Yes  →  Test Mode watermark
@@ -431,3 +431,16 @@ it asserts the bounded counter (N failures → success after ≤ N retries, then
 and the KeStallExecutionProcessor argument:
 
     python tools/emulate_stub.py binaries/nvlddmkm.sys.610.88.v12 --all
+
+## v13 — candidate: retry the 16-byte DSC caps read (2026-12-19 19:48, user-approved cold-boot test)
+
+v13 = v9 + one in-place stub at 0x140055eef (158 B, replaces the failure-log block of the 16-byte
+DPCD 0x60 DSC caps read helper 0x140055e80): on `getDpcdData(0x60, 16)` failure, retry up to 20
+times with KeStallExecutionProcessor(10000) = 10 ms (counter at [rsp+0x30]), re-setting
+rcx/rdx/r8/r9 and the two stack args each time; success -> 0x140055f8d (parseDscCaps), exhausted ->
+xor al,al; jmp 0x140055fa2.
+Rationale: v9 forces getDSCSupport true (152 in list) but the caps detail 0x410.. (from this
+16-byte read -> parseDscCaps 0x140055880) stays 0 if the read fails; both call sites (assessLink
+0x140031d2e, processNewDevice 0x1400441f2) ignore the return -> degenerate DSC config -> black
+screen until Win+P (16:21:34). Unverified; one cold boot test; revert to v9 on failure.
+Unsigned MD5 9120f3e07eef01588c869e0ac890bfba, signed 111959062befdc0eaed049a5c417be47.

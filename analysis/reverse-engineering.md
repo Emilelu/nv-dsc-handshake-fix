@@ -828,3 +828,23 @@ attach query (compoundQueryAttachSSTDsc) builds a degenerate DSC config.
 => If the 16-byte DPCD 0x60 read fails, 0x410.. stays 0 until some other path (DSC caps setter) runs.
    The two direct call sites (assessLink, processNewDevice) both ignore the failure.
 
+## v13 candidate — retry the 16-byte DSC caps read (0x140055eef, 158 B)
+
+Block replaces 0x140055eef..0x140055f8d (the failure-log block after getDpcdData(0x60,16) fails):
+```
+  mov dword [rsp+0x30], 20
+loop:
+  mov rax,[rdi]; mov rax,[rax+0x1b0]
+  lea rcx,[rsp+0x44]; mov [rsp+0x28],rcx
+  lea rcx,[rsp+0x40]; mov [rsp+0x20],rcx
+  mov dword [rsp+0x44],0 ; mov dword [rsp+0x40],0
+  lea r8,[rdi+0x3f8]; mov r9d,0x10; mov edx,0x60; mov rcx,rdi
+  call [0x140e09ab8]      ; same CFG thunk as original
+  test eax,eax ; je succ
+  mov ecx,10000 ; call [0x140e09000]   ; KeStallExecutionProcessor
+  dec dword [rsp+0x30] ; jnz loop
+  xor al,al ; jmp 0x140055fa2
+succ: jmp 0x140055f8d
+```
+Unicorn emulation: 0 fails -> 1 read success; 1 fail -> 2 reads/1 stall -> success; 20 fails ->
+20 reads / 20 stalls -> fail exit; 21/100 fails -> same (20 attempts).

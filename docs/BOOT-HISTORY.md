@@ -112,3 +112,9 @@ To isolate: (a) on v9, plug HDMI back -> see if 152 disappears / artifacts retur
   the HDMI state was common to both. Attribution now points at v12's setDscEnable retry stubs
   (or the 40x5 ms busy-wait stalls) as the likely cause of both the missing 152 and the
   artifacts.
+
+## 2026-12-19 19:48 — v13 candidate applied (user approved one cold-boot test)
+
+- v13 = v9 + retry on the 16-byte DSC caps read failure (0x140055eef, 20×10ms). Signed MD5 11195906….
+- Applied via disable/enable device: 152 list present (DISPLAY11 378 modes; HDMI DISPLAY12 60).
+- Waiting for the user's cold boot: pass -> keep; fail/regress -> revert to v9 (apply-revert-v9.ps1).
