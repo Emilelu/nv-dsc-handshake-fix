@@ -655,3 +655,18 @@ is NOT confirmed and must not be used. What IS confirmed about the DSC path:
 - vtable+0x1b8 = 0x140056260: the DPCD **write** counterpart (setDpcdData): same isFakedDevice
   check (0x140056289) + same "0x3a5==4 && 0x3a6==0 -> *out=4" special case, then write via
   [rcx+0x10] vtable. This is what setDscEnable calls for the 0x160 writes.
+
+### Round 18: vtable enumeration for slot +0x118
+
+Scanned .rdata/.data for pointer runs (>=10 consec .text pointers): 643 runs, 221 with >= 0x120 bytes.
+Looking for a slot+0x118 method that returns a number (the limit funclet compares `eax` with
+0xa2/0x10e/0x21c/0x32a = 162/270/540/810, i.e. DP link rates in 10 MHz units: RBR/HBR/HBR2/HBR3;
+0x144=324, 0x1b0=432, 0x2a3=675, 0x1f4=500, 0x3e8=1000, 0x546=1350, 0x7d0=2000 → DP2.x UHBR rates).
+Only ONE simple getter found: vtable 0x140e56158 slot +0x118 = 0x1400c1a80 (`mov eax,[rcx+0x2c];ret`)
+— but that vtable has only 41 entries (0x148 bytes) so it has no +0x2d0 slot (the funclet also calls
+vtable+0x2d0) → not the class.
+=> The funclet's object is not among the enumerated simple-getter vtables. Candidates where
+slot+0x118 takes args / returns computed values: 0x1400dbb60 (jmp thunk), 0x1400177c0
+(`lea eax,[rdx+rdx*2]; shl eax,8; add eax,0x480`), 0x1400177e0 (`shl edx,0xa; lea eax,[rdx+0x209c]`),
+0x1400199c0 (`mov eax,0x33c`), 0x140019c20 (`mov eax,0x348`), 0x1400c58d0 (`mov eax,0x160`).
+To resolve next: check which large vtable (size >= 0x2d8) has such a +0x118.
