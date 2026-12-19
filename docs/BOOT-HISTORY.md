@@ -103,3 +103,12 @@ that dual-input state rather than by v12's retry stubs. User confirmed no artifa
 the revert + HDMI unplug + monitor restart.
 To isolate: (a) on v9, plug HDMI back -> see if 152 disappears / artifacts return;
 (b) with HDMI unplugged, reinstall v12 and cold boot once.
+
+### 18:50 — HDMI plugged back in with v9: DP 152 still present → HDMI dual-input ruled out
+
+- v9 + HDMI reconnected: DISPLAY7 (DP) 378 modes, 4K=[50,59,60,100,120,152], current=152;
+  DISPLAY8 (HDMI) 4K up to 120. No artifacts so far (user report).
+- So the 18:38:51 v12 cold boot losing 152 was NOT caused by the HDMI dual-input state —
+  the HDMI state was common to both. Attribution now points at v12's setDscEnable retry stubs
+  (or the 40x5 ms busy-wait stalls) as the likely cause of both the missing 152 and the
+  artifacts.
