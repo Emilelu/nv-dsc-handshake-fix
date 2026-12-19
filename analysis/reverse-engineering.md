@@ -468,3 +468,15 @@ Unicorn emulation: 40 failures → success after 40 retries; 41 → giveup after
     (strings 0x140cf60e0, 0x140cf6170, 0x140cf6200)
   - `ConnectorImpl::enableFlush` 0x140037a70 (0x140037b1c)
   - 0x14003b9f9, 0x14004b5ae (mode-validation helpers using [dev+0x150]/[dev+0x158] too)
+
+### setDeviceDscState callers (all 4)
+
+| caller func | call site | notes |
+|---|---|---|
+| `ConnectorImpl::notifyAttachBegin` 0x14003d520 | 0x14003de15 | per-device loop; if `[dev+0x16c]` != 0 → 0x140056cc0 (setDscEnableDPToHDMIPCON) else setDeviceDscState(connector, dev, on) |
+| (helper) 0x14003e7eb | 0x14003ea69 | r8d=0 |
+| `ConnectorImpl2x::notifyAttachBegin` 0x14004bd10 | 0x14004c415 | same loop pattern |
+| (helper) 0x14004cd37 | 0x14004cf39 | r8d=0 |
+
+After the call every caller does `test al,al; jne ok; call 0x140071b30` — false is only logged.
+notifyAttachBegin logs "DSC Mode = DROP/SINGLE/DUAL" (strings 0x140cf6xxx series).
