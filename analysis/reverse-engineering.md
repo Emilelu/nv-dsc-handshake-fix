@@ -736,3 +736,12 @@ len 0x2c) and walks the returned 16-bit rate list, accepting the same rate const
 => The whole funclet complex (0x14003b9f9 / 0x14004b5ae + EvoMainLink calls) is the LINK RATE TABLE
     / configured-link-rate machinery, NOT the 152-mode (DSC) filter. The earlier assumption that
     this was the "152 filter" is wrong. The 152 filter remains to be located elsewhere.
+
+### Round 23: the log helper 0x141590530 is a no-op shim
+
+0x141590530: `mov [rsp+0x18], r8; mov [rsp+0x20], r9; ret` — stores the varargs home slots and returns
+immediately (no ETW/DbgPrint call). 0x141590540 does call 0x140df2060 (same arg-home setup).
+=> The "DisplayPort::..." strings we've been reading are compiled-out log calls: the release build
+   does not emit them anywhere we could capture without instrumenting the driver.
+So runtime evidence for the cold-boot failure can only come from: a state read via a debugger /
+another driver, or the observed behaviour (152 present/absent, Win+P) itself.
