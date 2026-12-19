@@ -66,3 +66,10 @@ failure path and the override never ran — v9 NOPs that branch (`0x1400519c1`).
 - v11 = same three stub sites, bounded counter (`cmp eax,8; ja init; dec eax; jz giveup`),
   8 tries × 1 ms. Signed MD5 `9E65B787…`, applied 17:09; mode list 378 / 152 OK.
 - No boot sample yet.
+
+## 2026-12-19 17:19 — v11 replaced by v12 (40×5 ms window)
+
+- v11 verified by unicorn emulation (8 retries then giveup) — no boot sample yet.
+- v12 widens the window to 40 tries × 5 ms = up to 200 ms per AUX op, for a cold monitor
+  that takes longer than 8 ms to answer. Signed MD5 `57345727…`, applied 17:19; mode list
+  378 / 152 OK. No boot sample yet.

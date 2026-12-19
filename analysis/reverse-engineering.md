@@ -441,3 +441,9 @@ targets patched to `ret`/hooks):
 Counter garbage values 0 / 3 / 8 / 9 / 0xFFFFFFFF all behave (0x9/0xFFFFFFFF → `ja init` →
 8; 0 → dec → -1 → next entry >8 → init). v10's stub would loop forever — that is the bug
 v11 fixes.
+
+## v12 — wider retry window (40 × 5 ms)
+
+Same three stubs/sites as v11; only the counter and stall change: `cmp eax,40; ja init` /
+`mov [rbp-…],40` / `KeStallExecutionProcessor(5000)` (5 ms) → up to 200 ms per AUX op.
+Unicorn emulation: 40 failures → success after 40 retries; 41 → giveup after 40.

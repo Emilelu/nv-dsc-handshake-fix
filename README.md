@@ -21,16 +21,17 @@ corrected 2026-12-15.)
 ## Current configuration
 
 ```
-Driver   610.88 (32.0.16.1088) + v11 patch (9E65B787…)
+Driver   610.88 (32.0.16.1088) + v12 patch (57345727…)
 Display  3840x2160 @ 152 Hz, 12 bpc, RGB
 G-Sync   enabled
 Boot     testsigning = Yes  →  Test Mode watermark
 ```
 
-**v11 is the current patch** (applied 2026-12-19 17:09). v11 = v9 + three in-place
+**v12 is the current patch** (applied 2026-12-19 17:19). v12 = v9 + three in-place
 bounded retry stubs in `setDscEnable` (`0x140056617`, `0x140056aec`, `0x140056bea`): the DPCD
-0x160 AUX read and the two writes are retried 8×1 ms before the failure path is taken.
-v10 (17:02) had a counter bug (sentinel check never decremented → infinite retry); replaced.
+0x160 AUX read and the two writes are retried **40×5 ms (up to 200 ms)** before the failure
+path is taken. v11 (17:09) was the same with 8×1 ms; v10 (17:02) had a counter bug
+(sentinel check never decremented → infinite retry). Neither v10 nor v11 had a boot sample.
 v9 itself = v7 + v8 + one more NOP.
 
 1. **v7** — in `assessLink`, NOP the `je` that skips the DSC-caps read when no HPD
@@ -199,7 +200,8 @@ before writing.
 | v8 | v7 + force the capability byte (`0x1400519c3` → `mov eax,3`) | 2 / 3 cold boots (failed 12:49 after overnight power-off) | closes the success path only — AUX-read failure still bails |
 | **v9** | v8 + NOP the AUX-failure branch (`0x1400519c1` `jne`) | **6 / 6 boots so far — 152 in mode list** (1 boot: black until Win+P) | **current candidate** |
 | v10 | v9 + 3 retry stubs (buggy counter → infinite loop) | applied 17:02, replaced 17:09 | superseded |
-| **v11** | v9 + 3 bounded retry stubs in `setDscEnable` (DPCD 0x160 read + writes, 8×1 ms) | **applied 17:09 — no boot sample yet** | **current candidate** |
+| v11 | v9 + 3 bounded retry stubs (8×1 ms) | applied 17:09, replaced 17:19 | superseded |
+| **v12** | v9 + 3 bounded retry stubs in `setDscEnable` (DPCD 0x160 read + writes, 40×5 ms) | **applied 17:19 — no boot sample yet** | **current candidate** |
 
 **So the retry idea was wrong** — the read is not failing. The gate is upstream
 (`assessLink`) and the capability value itself; that is what v7/v8/v9 target.
@@ -273,7 +275,7 @@ The 12-19 16:21:34 boot had 152 in the mode list and `current=152`, but the exte
 screen stayed black until Win+P was cycled. Reading: the first DSC enable at boot can
 fail silently (`setDscEnable` → DPCD 0x160 via AUX; on failure the callers only log).
 
-v11 replaces the three failure-log blocks inside `setDscEnable` (`0x1400564f0`) with
+v12 replaces the three failure-log blocks inside `setDscEnable` (`0x1400564f0`) with
 in-place retry stubs (same length, no cave):
 
 | Region | RVA | Bytes | What it retries |
@@ -282,13 +284,12 @@ in-place retry stubs (same length, no cave):
 | `setDscEnable_retry_write1` | 0x56aec | 178 | write #1 of 0x160 (before `r13d`) |
 | `setDscEnable_retry_write2` | 0x56bea | 176 | write #2 of 0x160 (before `r12d`) |
 
-Each stub: counter in `[rbp-0x60]` / `[rbp-0x64]` / `[rbp-0x68]` — `cmp eax,8; ja init`
-(any garbage > 8 is initialised to 8), `dec eax; jz giveup`, else 1 ms
-`KeStallExecutionProcessor(1000)` and jump back to the AUX call setup. On success it
-continues where the original success branch went; after 8 failed tries it jumps to the
-original continuation (log blocks removed). v10's version compared against a sentinel
-(0x5A5A5A5A) that was never written, so the counter never decremented → infinite retry;
-v11 is the corrected version.
+Each stub: counter in `[rbp-0x60]` / `[rbp-0x64]` / `[rbp-0x68]` — `cmp eax,40; ja init`
+(any garbage > 40 is initialised to 40), `dec eax; jz giveup`, else 5 ms
+`KeStallExecutionProcessor(5000)` and jump back to the AUX call setup. On success it
+continues where the original success branch went; after 40 failed tries it jumps to the
+original continuation (log blocks removed). The counter was verified by emulating the
+stub in unicorn: 1/40 failures → success after that many retries; 41+ → giveup after 40.
 
 ### 577.00 — every attempt failed
 
