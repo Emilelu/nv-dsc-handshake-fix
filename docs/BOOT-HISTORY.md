@@ -142,3 +142,4 @@ To isolate: (a) on v9, plug HDMI back -> see if 152 disappears / artifacts retur
   user did Win+P (~23:12) — force-mode -List still shows 3840x2160@60, 375 modes, 4K [50,59,60].
 - Implication: all previous "v9 = fixed" conclusions are invalid; v12–v14 failures may equally be this
   same intermittent rather than caused by the patches.
+- 23:14 显示器断电重启 → 恢复：DISPLAY6 current=3840x2160@152，378 modes，4K=[50,59,60,100,120,152]。
