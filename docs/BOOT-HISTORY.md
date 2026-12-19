@@ -151,3 +151,4 @@ To isolate: (a) on v9, plug HDMI back -> see if 152 disappears / artifacts retur
   把 DriverStore 的 nvlddmkm.sys 换回原版 610.88（MD5 412CB552…，signtool verify OK）并 disable/enable GPU →
   Device Status OK；显示恢复 3840x2160@60、375 modes（原版驱动，无 152，属正常）。
 - 当前：原版驱动状态正常，testsigning=Yes（待下次重启生效）。
+- 追查 testsigning 为何消失：Setup/servicing 日志 23:40–23:45 无更新记录；Service Control Manager 23:44:30 有 "luafv ... This driver has been blocked from loading"；无明确来源。已重新设 testsigning=Yes（bcdedit 确认）。
