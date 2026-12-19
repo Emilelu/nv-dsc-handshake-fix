@@ -118,3 +118,10 @@ To isolate: (a) on v9, plug HDMI back -> see if 152 disappears / artifacts retur
 - v13 = v9 + retry on the 16-byte DSC caps read failure (0x140055eef, 20×10ms). Signed MD5 11195906….
 - Applied via disable/enable device: 152 list present (DISPLAY11 378 modes; HDMI DISPLAY12 60).
 - Waiting for the user's cold boot: pass -> keep; fail/regress -> revert to v9 (apply-revert-v9.ps1).
+
+## 2026-12-19 21:16:43 — v13 cold boot FAILED (152 gone), reverted to v9
+
+- boot 21:16:43, record 21:17:50: `current=3840x2160@60/32bpp | 4K=[50,59,60] | 152=NO | drv=11195906…` (v13) — same as v12's failure: the mode list lost 152 again.
+- 21:18: device re-enable with signed v9 (F09BFB16) -> 378 modes, 4K=[50,59,60,100,120,152], current=152.
+- v13 (16-byte caps read retry, 20×10ms) did not fix it; together with v12 this is the second retry-patch failure.
+- Conclusion: retry-in-failure-block approach failed again; back to v9. No more driver changes without a user-approved plan.

@@ -21,7 +21,7 @@ corrected 2026-12-15.)
 ## Current configuration
 
 ```
-Driver   610.88 (32.0.16.1088) + v13 candidate (11195906…)  [v10-v12 reverted 18:45]
+Driver   610.88 (32.0.16.1088) + v9 patch (F09BFB16…)  [v10-v13 reverted]
 Display  3840x2160 @ 152 Hz, 12 bpc, RGB
 G-Sync   enabled
 Boot     testsigning = Yes  →  Test Mode watermark
@@ -444,3 +444,5 @@ Rationale: v9 forces getDSCSupport true (152 in list) but the caps detail 0x410.
 0x140031d2e, processNewDevice 0x1400441f2) ignore the return -> degenerate DSC config -> black
 screen until Win+P (16:21:34). Unverified; one cold boot test; revert to v9 on failure.
 Unsigned MD5 9120f3e07eef01588c869e0ac890bfba, signed 111959062befdc0eaed049a5c417be47.
+
+v13 candidate result (2026-12-19 21:16:43 cold boot): FAILED — 4K=[50,59,60], 152=NO → reverted to v9 at 21:18.

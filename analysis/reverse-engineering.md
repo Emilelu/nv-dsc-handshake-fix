@@ -848,3 +848,10 @@ succ: jmp 0x140055f8d
 ```
 Unicorn emulation: 0 fails -> 1 read success; 1 fail -> 2 reads/1 stall -> success; 20 fails ->
 20 reads / 20 stalls -> fail exit; 21/100 fails -> same (20 attempts).
+
+### v13 result (21:16:43 cold boot): failed, reverted to v9
+
+Record 21:17:50: current=3840x2160@60, 4K=[50,59,60], 152=NO, drv=11195906 → v13 did not fix;
+same "152 gone" as v12. Reverted to v9 (21:18) → 152 back. The "16-byte caps read fails at cold boot"
+theory is not confirmed. Note: v12/v13 both retry-stall patches; both failed; v9 remains the only
+version with 6/6 list success.

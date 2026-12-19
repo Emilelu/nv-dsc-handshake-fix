@@ -676,7 +676,7 @@
         ]
       },
       "marketing_version": "610.88",
-      "status": "CURRENT: v13 (applied 2026-12-19 19:48). v13 = v9 + retry on the 16-byte DPCD 0x60 DSC caps read failure (0x140055eef block, 20x10ms). Candidate for the 16:21:34 black-screen case (16-byte caps read fails -> 0x410..=0 -> degenerate DSC config). User approved one candidate patch + cold boot test; revert to v9 on failure. v10-v12 all failed and were reverted (v12 cold boot 18:38:51 lost 152 + artifacts). v9: 6/6 boots 152 in list, one (16:21:34) black screen until Win+P. Earlier: v7 1/2; v8 2/3; v1-v6 failed (v3 hard freeze).",
+      "status": "CURRENT: v9 (reverted 2026-12-19 21:18 after the v13 candidate cold boot 21:16:43 failed: 152 gone again). v13 = v9 + 16-byte DSC caps read retry (20x10ms) — 0/1. v12 (setDscEnable retry) also 0/1 at 18:38:51. v10-v13 all failed candidates; driver is back to v9 (F09BFB16): 6/6 boots 152 in list, one (16:21:34) black screen until Win+P. Earlier: v7 1/2; v8 2/3; v1-v6 failed (v3 hard freeze).",
       "expected_hashes": {
         "original": "412cb552e064341dc5f43b2772563b89",
         "v7_unsigned": "ac6758df8410bcdace9e911f823e14f8",
