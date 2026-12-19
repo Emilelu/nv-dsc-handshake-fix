@@ -422,3 +422,11 @@ Diagnostic helpers in `tools/` beyond the patch/deploy scripts:
 device to force re-enumeration), `read-display-info.ps1` (DisplayDatabase colour-depth
 dump), `gsync-read.ps1` / `list-db-keys.ps1` (NVAPI G-Sync state), `check-sign.ps1`
 (signature + testsigning state).
+
+## Verification tooling
+
+`tools/emulate_stub.py` emulates the three retry stubs in unicorn (`pip install unicorn`);
+it asserts the bounded counter (N failures → success after ≤ N retries, then GIVEUP)
+and the KeStallExecutionProcessor argument:
+
+    python tools/emulate_stub.py binaries/nvlddmkm.sys.610.88.v12 --all
