@@ -533,3 +533,19 @@ Only two callers exist:
 - 0x140036a3c in the factory 0x1400369cd — the synthetic/self DSC device: sets
   `3ab=1, 3a9=1, word[0x46d]=1, word[0x408]=0x101, vtable+0x190 call, 0x480=1, 0x478=self`.
   No direct `call`/`jmp` reaches 0x1400369cd (only 32-bit RVAs in data/xdata tables) -> indirect use.
+
+### Mode-limit computation (partially mapped)
+
+- `sstReadDid2` 0x14004e28e-0x14004e607 — DisplayID 2.0 SST reader; logs on version mismatch
+  (0x140cfac60), checksum failure (0x140cfacc0), buffer resize (0x140cfac90). No direct callers;
+  reached via RVA data tables (4 refs at file 0x1029618 / 0x134aea4).
+- Monitor EDID (UID4352, 384 bytes): base block has one DTD 3840x2160@60 (533.25 MHz, htotal 4000,
+  vtotal 2222), CTA block (0x02), and a DisplayID block (0x70) holding the high-refresh timings.
+- Helper 0x14003baf0: inserts a "limit" word into a small list struct (`[r10+8]` count,
+  `[r10+0xa]` u16 array, max 14, insertion sorted). Only accepts a fixed set of values:
+  0xa2(162), 0xd8(216)+0x36 range, 0x10e(270), 0x144(324), 0x1b0(432), 0x1f4(500), 0x21c(540),
+  0x2a3(675), 0x32a(810), 0x3e8(1000), 0x546(1350), 0x7d0(2000) — a bandwidth/clock ceiling table.
+- Called from the two helpers that read the DSC getters:
+  0x14003b9f9.. (calls with 0xa2,0x10e,0x21c,0x32a) and 0x14004b5ae.. (0xa2,0xfa,0x10e,0x21c,0x32a,
+  0x1f4). Both check `vtable+0x148` (DSC supported) and `vtable+0x150` (0x409) before feeding limits.
+  => this is where DSC capability changes the usable mode limits (the 152 filter).
