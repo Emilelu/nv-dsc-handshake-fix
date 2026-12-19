@@ -425,3 +425,19 @@ v11: `mov eax,[rbp-0x60]; cmp eax,8; ja init; dec eax; mov [rbp-0x60],eax; jnz d
 jmp giveup; init: mov [rbp-0x60],8; delay: mov ecx,1000; call KeStallExecutionProcessor;
 jmp retry`. Stack garbage > 8 → initialise to 8; then 8→7→…→1→0 → giveup.
 Same three sites/lengths as v10 (0x140056617 47 B, 0x140056aec 178 B, 0x140056bea 176 B).
+
+### v11 stub — unicorn emulation of the counters
+
+The three stubs were emulated in isolation (unicorn 2.1.4, KeStall IAT slot and giveup/retry
+targets patched to `ret`/hooks):
+
+| fail_times | result |
+|---|---|
+| 1 | success after 1 retry |
+| 2 | success after 2 retries |
+| 8 | success after 8 retries |
+| 9 / 50 | GIVEUP after 8 retries |
+
+Counter garbage values 0 / 3 / 8 / 9 / 0xFFFFFFFF all behave (0x9/0xFFFFFFFF → `ja init` →
+8; 0 → dec → -1 → next entry >8 → init). v10's stub would loop forever — that is the bug
+v11 fixes.
