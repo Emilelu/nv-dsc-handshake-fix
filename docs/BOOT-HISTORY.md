@@ -81,3 +81,11 @@ failure path and the override never ran — v9 NOPs that branch (`0x1400519c1`).
 - User reported occasional screen corruption (花屏) and asked for a revert.
 - 18:45: device re-enable with signed v9 (F09BFB16) → 378 modes, 4K=[50,59,60,100,120,152], current=152.
 - Conclusion: the v10-v12 retry stubs did NOT help (v12 0/1) and may have caused artifacts — reverted to v9 (6/6 list samples).
+
+### 18:46 — HDMI unplugged + monitor power cycle (same boot 18:38:51, v9 after revert)
+
+- User unplugged the HDMI cable and restarted the monitor.
+- `force-mode -List`: 1 active display (DISPLAY7), current=3840x2160@152, total modes=378, 4K=[50,59,60,100,120,152].
+- Note: the 18:39:57 "152=NO" record was taken while the monitor had a second HDMI connection active; the
+  HDMI input disappeared from the topology after unplug. So the 152 loss might have been caused by the
+  dual-input (DP+HDMI) state rather than v12 alone — recorded as inconclusive.
