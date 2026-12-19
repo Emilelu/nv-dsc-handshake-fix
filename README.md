@@ -21,13 +21,13 @@ corrected 2026-12-15.)
 ## Current configuration
 
 ```
-Driver   610.88 (32.0.16.1088) + v12 patch (57345727…)
+Driver   610.88 (32.0.16.1088) + v9 patch (F09BFB16…)  [v10-v12 reverted 18:45]
 Display  3840x2160 @ 152 Hz, 12 bpc, RGB
 G-Sync   enabled
 Boot     testsigning = Yes  →  Test Mode watermark
 ```
 
-**v12 is the current patch** (applied 2026-12-19 17:19). v12 = v9 + three in-place
+**v9 is the current patch again** (reverted 2026-12-19 18:45 after v12 failed the cold boot). v12 was applied 17:19: v12 = v9 + three in-place
 bounded retry stubs in `setDscEnable` (`0x140056617`, `0x140056aec`, `0x140056bea`): the DPCD
 0x160 AUX read and the two writes are retried **40×5 ms (up to 200 ms)** before the failure
 path is taken. v11 (17:09) was the same with 8×1 ms; v10 (17:02) had a counter bug
@@ -201,7 +201,8 @@ before writing.
 | **v9** | v8 + NOP the AUX-failure branch (`0x1400519c1` `jne`) | **6 / 6 boots so far — 152 in mode list** (1 boot: black until Win+P) | **current candidate** |
 | v10 | v9 + 3 retry stubs (buggy counter → infinite loop) | applied 17:02, replaced 17:09 | superseded |
 | v11 | v9 + 3 bounded retry stubs (8×1 ms) | applied 17:09, replaced 17:19 | superseded |
-| **v12** | v9 + 3 bounded retry stubs in `setDscEnable` (DPCD 0x160 read + writes, 40×5 ms) | **applied 17:19 — no boot sample yet** | **current candidate** |
+| v12 | v9 + 3 bounded retry stubs in `setDscEnable` (DPCD 0x160 read + writes, 40×5 ms) | **0/1 — 18:38 cold boot lost 152 + 花屏** | reverted |
+| **v9** | v8 + NOP the AUX-failure branch | **6 / 6 (with 1 black-screen)** | **current (reverted)** |
 
 **So the retry idea was wrong** — the read is not failing. The gate is upstream
 (`assessLink`) and the capability value itself; that is what v7/v8/v9 target.

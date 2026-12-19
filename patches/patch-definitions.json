@@ -608,7 +608,7 @@
         ]
       },
       "marketing_version": "610.88",
-      "status": "CURRENT: v12 (applied 2026-12-19 17:19). v12 = v9 + three in-place BOUNDED retry stubs in setDscEnable (DPCD 0x160 read + two writes), 40 tries x 5 ms each (up to 200 ms), replacing the failure-log blocks (0x140056617 / 0x140056aec / 0x140056bea). v11 (17:09, 8x1ms) and v10 (17:02, buggy unbounded counter) never had a boot sample. v9: 6/6 boots had 152 in mode list, but the 12-19 16:21:34 boot left the external screen black until Win+P (first DSC enable at boot fails silently). Earlier: v7 1/2; v8 2/3; v1-v6 failed (v3 hard freeze). Current machine: testsigning=Yes, Test Mode watermark.",
+      "status": "CURRENT: v9 (reverted 2026-12-19 18:45). v12 cold boot 18:38:51 FAILED: mode list lost 152 (only 50,59,60) and user reported occasional screen artifacts -> reverted to v9 (F09BFB16...). v10-v12 (setDscEnable retry stubs) did not help. v9: 6/6 boots had 152 in the mode list; one boot (16:21:34) had a black external screen until Win+P. Earlier: v7 1/2; v8 2/3; v1-v6 failed (v3 hard freeze). testsigning=Yes, Test Mode watermark.",
       "expected_hashes": {
         "original": "412cb552e064341dc5f43b2772563b89",
         "v7_unsigned": "ac6758df8410bcdace9e911f823e14f8",

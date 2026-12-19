@@ -73,3 +73,11 @@ failure path and the override never ran — v9 NOPs that branch (`0x1400519c1`).
 - v12 widens the window to 40 tries × 5 ms = up to 200 ms per AUX op, for a cold monitor
   that takes longer than 8 ms to answer. Signed MD5 `57345727…`, applied 17:19; mode list
   378 / 152 OK. No boot sample yet.
+
+## 2026-12-19 18:38:51 — v12 cold boot FAILED (152 gone), occasional artifacts; reverted to v9
+
+- boot 18:38:51, record at 18:39:57: `current=3840x2160@60/32bpp | 4K=[50,59,60] | 152=NO | drv=57345727` (v12) — the mode list lost 152 again (the pre-v9 failure mode).
+- Also seen: two active displays (DISPLAY3/4) because the user plugged an HDMI cable into another port of the same monitor. DISPLAY3 (DP) showed 4K=[50,59,60], DISPLAY4 (HDMI) 4K=12 modes up to 120 (no 152).
+- User reported occasional screen corruption (花屏) and asked for a revert.
+- 18:45: device re-enable with signed v9 (F09BFB16) → 378 modes, 4K=[50,59,60,100,120,152], current=152.
+- Conclusion: the v10-v12 retry stubs did NOT help (v12 0/1) and may have caused artifacts — reverted to v9 (6/6 list samples).
