@@ -724,3 +724,15 @@ reachable only via the edx-arg arithmetic path).
     if returns false -> 0x14004b5c6 (fall into the funclet limit path)
 - Also confirms [rbp+0x28] = DeviceImpl (vtable+0x148/0x150/0x158/0x160 all DSC getters),
   [rbp+0x30] = the object whose vtable+0x2d0 does DSC caps validation (EvoMainLink candidate).
+
+### Round 22: EvoMainLink vtable+0x2d0 = EvoMainLink2x::configureLinkRateTable (0x14005f780)
+
+Strings referenced: "DisplayPort::EvoMainLink2x::configureLinkRateTable" (0x140cfd7d0) and
+"DP2xEVO> %s: Unsupported link rate received" (0x140cfd810).
+Function reads [this+0xa9c], [this+0xa98], then calls a link-rate-table transaction (edx=0x731377,
+len 0x2c) and walks the returned 16-bit rate list, accepting the same rate constants
+(0xd8/0xf3/0x144/0x1b0/0x21c/0x2a3/0x32a/0x3e8/0x546/0x7d0...).
+
+=> The whole funclet complex (0x14003b9f9 / 0x14004b5ae + EvoMainLink calls) is the LINK RATE TABLE
+    / configured-link-rate machinery, NOT the 152-mode (DSC) filter. The earlier assumption that
+    this was the "152 filter" is wrong. The 152 filter remains to be located elsewhere.
