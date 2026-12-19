@@ -508,3 +508,18 @@ Returns eax==0 on success (caller treats nonzero as failure).
 - else: builds args for the actual AUX read via `[rcx+0x10]` vtable (`mov rax,[rcx]; call [rax]`) ->
   passes `r9d=ebp(addr)`, `[rsp+0x28]=esi(len)`, `[rsp+0x30]=r8`, `[rsp+0x38]=rdx`, `[rsp+0x40]=0`, `[rsp+0x48]=0`
   -> returns inner eax at 0x140051d49.
+
+### isFakedDevice (0x140054b10, vtable+0x208) and the fields behind getDpcdData failures
+
+- isFakedDevice: calls `[ [dev+0x338]+0x30 ]->vtable+0x80` and tests `byte [dev+0x46d] != 0`; both
+  true -> faked -> getDpcdData logs "Device is faked, returning nack" and returns 2.
+- `[dev+0x46d]` writers:
+  - 0x1400369cd (constructor-like, no direct call — referenced from .xdata/unwind and a data table):
+    builds a DeviceImpl via 0x14004f5c0 and sets `0x3ab=1, 0x3a9=1, word[0x46d]=1 (0x46d=1,0x46e=0),
+    word[0x408]=0x101 (0x408=1 "DSC supported", 0x409=1), calls vtable+0x190, then 0x480=1 and 0x478=self`.
+    => this constructs the synthetic/self DSC device object.
+  - 0x14004410f in processNewDevice: if isFakedDevice -> `word [dev+0x46d]=0x100` (0x46d=0, 0x46e=1);
+    else calls 0x140061c80.
+  - 0x140043cfb/0x140043d1c: `[dev+0x3a5]=[r15+0x44]`, `[dev+0x3a6]=[r15+0x48]` — copied from the
+    descriptor/EDID caps struct r15 (this is what getDpcdData's "0x3a5==4 && 0x3a6==0 -> *out=4 -> fail"
+    special case reads).
