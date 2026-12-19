@@ -595,3 +595,11 @@ Big neighbouring real functions: 0x14003a4d0-0x14003a9c3 (1267B) and
 ConnectorImpl2x::notifyAttachBegin 0x14004bd10-0x14004c7c5 (2741B).
 The exact parent function of the funclet chain is not resolved yet (MSVC funclets are reached via
 the EH scope tables, not by direct calls).
+
+### Funclet RVA references (round 15)
+
+- 0x3b9f9 (funclet 1) 4-byte RVA appears at: 2 places in .pdata (its own RUNTIME_FUNCTION begin/end
+  pair) + 1 in .text at 0x14035b46c (inside a code/data blob — to inspect).
+- 0x4b5ae (funclet 2) appears only in .pdata (its own RUNTIME_FUNCTION entries).
+- No UNWIND_INFO handler-data scope table references the funclet RVAs in a simple back-search
+  (limited scan of 512-byte handler-data windows) — so the EH parent link is not via direct RVA.
