@@ -582,3 +582,16 @@ Disassembly (3 funclet chunks: 0x1400531d0/0x14005321d/0x140053390):
 That means the funclet's `[rbp+0x30]` object (whose vtable+0x118 gives X compared against
 0xa2/0x10e/0x21c/0x32a) is NOT a DeviceImpl. Need to identify its class: the same object is also
 called at vtable+0x2d0. (Open item for next round.)
+
+### Funclet parent search (round 14)
+
+pdata around the DSC-gated funclet 0x14003b9f9: a chain of small entries:
+0x14003b9c2-0x14003b9f9 (55B), 0x14003b9f9-0x14003ba94 (155B), 0x14003ba94-0x14003bad8 (68B),
+0x14003bad8-0x14003baee (22B) — typical MSVC C++ EH funclet chain (unwind flags=3 =
+EHANDLER|UHANDLER, not chained). Same around 0x14004b5ae (0x14004b577-0x14004b5ae 55B,
+0x14004b5ae-0x14004b6bd 271B, 0x14004b6bd-0x14004b6d4 23B, 0x14004b6d4-0x14004b6eb 23B).
+
+Big neighbouring real functions: 0x14003a4d0-0x14003a9c3 (1267B) and
+ConnectorImpl2x::notifyAttachBegin 0x14004bd10-0x14004c7c5 (2741B).
+The exact parent function of the funclet chain is not resolved yet (MSVC funclets are reached via
+the EH scope tables, not by direct calls).
