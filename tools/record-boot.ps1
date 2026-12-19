@@ -78,6 +78,7 @@ $labels = @{
     'F09BFB16CECC694F088610DD8DD0238F' = 'v9'
     'DE4F9401848E42CED25A118AE920DD8B' = 'v10'
     '9E65B787BA8F51BCAB8B10939648E236' = 'v11'
+    '573457274431BE2A2C56B7B5078A329E' = 'v12'
 }
 $sum = '  --- summary by driver ---'
 foreach ($h in $groups.Keys) {
