@@ -143,3 +143,11 @@ To isolate: (a) on v9, plug HDMI back -> see if 152 disappears / artifacts retur
 - Implication: all previous "v9 = fixed" conclusions are invalid; v12–v14 failures may equally be this
   same intermittent rather than caused by the patches.
 - 23:14 显示器断电重启 → 恢复：DISPLAY6 current=3840x2160@152，378 modes，4K=[50,59,60,100,120,152]。
+
+## 2026-12-19 23:44–23:50 — 事故：testsigning 掉了 → v9 驱动被拒 (0xC0000428)，已恢复原版驱动
+
+- 23:44:17 启动后，NVIDIA 设备 CM_PROB_UNSIGNED_DRIVER (code 52)；Kernel-PnP 219: "\Driver\nvlddmkm failed to load ... Status: 0xC0000428" (STATUS_INVALID_IMAGE_HASH) —— BCD 里 testsigning 项消失（off）。
+- 处理：bcdedit /set testsigning on（已设，Yes，下次启动生效）；
+  把 DriverStore 的 nvlddmkm.sys 换回原版 610.88（MD5 412CB552…，signtool verify OK）并 disable/enable GPU →
+  Device Status OK；显示恢复 3840x2160@60、375 modes（原版驱动，无 152，属正常）。
+- 当前：原版驱动状态正常，testsigning=Yes（待下次重启生效）。
