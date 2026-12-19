@@ -760,3 +760,21 @@ another driver, or the observed behaviour (152 present/absent, Win+P) itself.
 - vtable+0x148 (DSC-supported getter) call sites in the DP code range are only 5 functions:
   enableFlush, fireEventsInternal, the two link-rate funclets (0x14003b9f9 / 0x14004b5ae),
   0x140056360.
+
+### Round 25: compoundQueryAttachSSTDsc — the DSC-available branch and the caps-detail dependency
+
+0x140035750 prologue stores args (rsi=rdx stream timing, r15=r8, r14=r9, rdi=rcx), calls
+`[rcx]->vtable+0x450` -> rax = something (rbx). Then:
+- 0x140035800: `cmp dword [rdi+0x410], 0; jne 0x140035912` (if DSC caps detail present -> skip the
+  check block)
+- else `call 0x140054b00` (returns al); if false -> 0x140035912
+- else (0x14003581d..): reads `[r15+0x60]` (link rate), validates against the known rate set
+  (0xa2/0xd8../0x10e/0x21c/0x32a/0x144/0x1b0/0x2a3/0x1f4/0x3e8/0x546/0x7d0), sets `[r15+0x73]=1`,
+  computes `[r15+0x68]` ...
+- 0x140035912: zeroes 0x60-ish local structs, `r8=[rbx+0x478]`, `call 0x140042640` (DSC caps fields
+  copy), then copies stream timing fields from [rsi+0x10..+0x48] into the DSC config struct.
+
+Observation for the 16:21:34 black-screen case: getDSCSupport (v9 forced) sets only [0x408]/[0x409]/
+[0x40c]. The 16-byte caps detail ([0x410]=cap[1]&0xf etc.) comes from the separate 16-byte DPCD 0x60
+read in 0x140055e80 -> parseDscCaps 0x140055880. If THAT read fails, 0x410.. stay 0 and the
+compoundQueryAttachSSTDsc takes the [0x410]==0 branch. Candidate root cause for the black screen.
