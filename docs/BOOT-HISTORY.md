@@ -89,3 +89,17 @@ failure path and the override never ran — v9 NOPs that branch (`0x1400519c1`).
 - Note: the 18:39:57 "152=NO" record was taken while the monitor had a second HDMI connection active; the
   HDMI input disappeared from the topology after unplug. So the 152 loss might have been caused by the
   dual-input (DP+HDMI) state rather than v12 alone — recorded as inconclusive.
+
+### Postscript — attribution for the 18:38:51 花屏/丢 152
+
+Three things changed between the failure and the recovery:
+1. driver v12 -> v9 (18:45, device re-enable, no reboot)
+2. HDMI cable unplugged (18:46)
+3. monitor power-cycled (18:46)
+
+Cannot attribute. Note the 18:39:57 record (152=NO) was taken with HDMI attached
+(DP + HDMI both on the same monitor); the pre-v9 failure mode may have been triggered by
+that dual-input state rather than by v12's retry stubs. User confirmed no artifacts after
+the revert + HDMI unplug + monitor restart.
+To isolate: (a) on v9, plug HDMI back -> see if 152 disappears / artifacts return;
+(b) with HDMI unplugged, reinstall v12 and cold boot once.
