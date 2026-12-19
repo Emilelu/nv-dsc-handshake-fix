@@ -480,3 +480,16 @@ Unicorn emulation: 40 failures → success after 40 retries; 41 → giveup after
 
 After the call every caller does `test al,al; jne ok; call 0x140071b30` — false is only logged.
 notifyAttachBegin logs "DSC Mode = DROP/SINGLE/DUAL" (strings 0x140cf6xxx series).
+
+### [dev+0x4f8] link-toggle flag (assessLink gate source)
+
+- `ConnectorImpl::notifyLongPulseInternal` 0x14003f54b-0x140040f4e (HPD long pulse handler):
+  - 0x14003fc4b: `cmp edi,2; sete cl; cmp cl,al; je 0x14003fa21` -> if `(edi==2) == al` ->
+    `0x14003fa21: mov [rbx+0x4f8], r13b` (r13=0 -> clears)
+  - otherwise 0x14003fc60: `mov byte [rbx+0x4f8], 1` + log "CONN> Link Awaiting Transition."
+    (string 0x140cf891b, log id 0x1f5f0000)
+  - 0x14003fa21 (clear path) also sets `[rbx+0x4fc] = (al!=0)+1`
+- `assessLink` 0x1400310b5: `cmp byte [rbx+0x4f8],0; je 0x140031168` -> only when set does it
+  clear the flag (0x1400310e9), set `[rsp+0x60]=1`, and later reach 0x140031c91
+  `cmp byte [rsp+0x60],0; je 0x140032104` -> the "Link state toggled, reading DSC caps now"
+  block (v7 NOPs this je so it always runs).
