@@ -549,3 +549,22 @@ Only two callers exist:
   0x14003b9f9.. (calls with 0xa2,0x10e,0x21c,0x32a) and 0x14004b5ae.. (0xa2,0xfa,0x10e,0x21c,0x32a,
   0x1f4). Both check `vtable+0x148` (DSC supported) and `vtable+0x150` (0x409) before feeding limits.
   => this is where DSC capability changes the usable mode limits (the 152 filter).
+
+### The two DSC-gated limit funclets (full disassembly read)
+
+Both are funclet regions (own .pdata entries): 0x14003b9f9-0x14003ba94 (155 B) and
+0x14004b5ae-0x14004b6bd (271 B).
+
+Common shape (0x14003b9f9 block):
+- 0x14003b9f9: `rcx=[rbp+0x28]; dl=1; call vtable+0x148` (DSC supported getter), then jmp 0x14003ba6d
+- 0x14003ba11 (alt entry): `call vtable+0x150` (0x409 getter); if true -> `[rbp+0x30]->vtable+0x2d0(0,0)`
+  -> `vtable+0x148(dl=0)` -> zero the out struct at rsi+8..+0x22
+- 0x14003ba6d: `rcx=[rbp+0x30]; call vtable+0x118` -> eax = X
+  - if X >= 0xa2(162) -> insert 0xa2; `>= 0x10e(270)` -> 0x10e; `>= 0x21c(540)` -> 0x21c;
+    `>= 0x32a(810)` -> 0x32a   (each via 0x14003baf0(list, val))
+0x14004b5ae block: same but with extra flag-gated inserts: `[rbp+0x750]!=0` -> 0xfa(250),
+`[rbp+0x751]!=0` (with X<0x10e) -> 0x10e, `[rbp+0x752]!=0` -> 0x1f4(500).
+
+So the 152 (4K 152) usability is decided by this limit list: it depends on the value returned by
+`[rbp+0x30]->vtable+0x118` (X) and on the DSC getter results. To be continued: identify vtable+0x118
+and what X is (candidate: max pixel clock / max link bandwidth in MHz).
