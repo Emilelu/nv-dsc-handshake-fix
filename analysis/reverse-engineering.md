@@ -568,3 +568,17 @@ Common shape (0x14003b9f9 block):
 So the 152 (4K 152) usability is decided by this limit list: it depends on the value returned by
 `[rbp+0x30]->vtable+0x118` (X) and on the DSC getter results. To be continued: identify vtable+0x118
 and what X is (candidate: max pixel clock / max link bandwidth in MHz).
+
+### vtable+0x118 of DeviceImpl = 0x1400531d0 — a boolean, not a number
+
+Disassembly (3 funclet chunks: 0x1400531d0/0x14005321d/0x140053390):
+- calls vtable+0x208 (isFakedDevice) -> if true return 0
+- reads `[dev+0x488]` state (2 = unknown, 1/0), calls vtable+0x50;
+- reads DPCD 0x0e (1 byte) via getDpcdData: if byte & 0x80 set -> reads DPCD 0x2210 ->
+  `eax = (byte>>3)&1` -> stored at [dev+0x488]; returns `[dev+0x488]==1`
+- also has path to call `[rcx+0x118]` on another object (same method)
+=> returns a BOOLEAN (al), not a kHz number.
+
+That means the funclet's `[rbp+0x30]` object (whose vtable+0x118 gives X compared against
+0xa2/0x10e/0x21c/0x32a) is NOT a DeviceImpl. Need to identify its class: the same object is also
+called at vtable+0x2d0. (Open item for next round.)
