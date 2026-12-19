@@ -447,3 +447,24 @@ v11 fixes.
 Same three stubs/sites as v11; only the counter and stall change: `cmp eax,40; ja init` /
 `mov [rbp-…],40` / `KeStallExecutionProcessor(5000)` (5 ms) → up to 200 ms per AUX op.
 Unicorn emulation: 40 failures → success after 40 retries; 41 → giveup after 40.
+
+## DSC capability chain (610.88) — full map so far
+
+- `DeviceImpl::getDSCSupport` 0x140051950-0x140051AC6:
+  - clears `[dev+0x408]=0`; AUX read DPCD 0x60 (vtable+0x1b0) -> buf at [rsp+0x40]
+  - success: bit0 -> `[dev+0x409]=1`, bit1 -> `[dev+0x40c]=1` (both sticky, never cleared)
+  - tail: `[dev+0x408] = (0x409|0x40c)!=0`; returns `[dev+0x408]`
+  - read-failure branch at 0x1400519e7 logs then falls into the same tail
+- callers: assessLink 0x140031d18 (in the link-toggle branch) and processNewDevice 0x1400441dc
+- after getDSCSupport==true in processNewDevice: vtable+0x1a8, +0x8, +0x10; 0x140055d40 reads
+  DPCD 0xa0 (3 bytes) -> `[dev+0x44c..]` bpp limits; 0x140056360 sets `[dev+0x478]` (DSC device ptr)
+  and `[dev+0x480]=1`
+- DeviceImpl vtable (0x140e494f8): +0x140 -> 0x140054ab0 (`[dev+0x480]`), +0x148 -> 0x140054ac0
+  (`[dev+0x408]`), +0x150 -> 0x140054a90 (`[dev+0x409]`), +0x158 -> 0x140054aa0 (`[dev+0x40c]`),
+  +0x168 -> 0x140054ae0 (`[dev+0x40a]`)
+- consumers of vtable+0x148 found (149 call sites total). Relevant DisplayPort ones:
+  - `ConnectorImpl::fireEventsInternal` 0x1400392b2 (0x1400393eb) — emits the
+    "New device %s | Native DSC Capability - Capable / Not capable" / "DSC Not Possible" events
+    (strings 0x140cf60e0, 0x140cf6170, 0x140cf6200)
+  - `ConnectorImpl::enableFlush` 0x140037a70 (0x140037b1c)
+  - 0x14003b9f9, 0x14004b5ae (mode-validation helpers using [dev+0x150]/[dev+0x158] too)
