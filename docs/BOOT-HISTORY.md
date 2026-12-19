@@ -125,3 +125,11 @@ To isolate: (a) on v9, plug HDMI back -> see if 152 disappears / artifacts retur
 - 21:18: device re-enable with signed v9 (F09BFB16) -> 378 modes, 4K=[50,59,60,100,120,152], current=152.
 - v13 (16-byte caps read retry, 20×10ms) did not fix it; together with v12 this is the second retry-patch failure.
 - Conclusion: retry-in-failure-block approach failed again; back to v9. No more driver changes without a user-approved plan.
+
+## 2026-12-19 21:24–21:32 — v14 candidate (stall-free retry): 黑屏卡死 → 强制重启 → 回退 v9
+
+- 21:24 左右应用 v14（= v9 + 16 字节 caps 读的「无 stall」4 次重试，DBA96CA2…）。
+- **21:25:10 nvlddmkm id=14 (Error)**：用户报「直接黑屏卡死」→ 强制重启。
+- 21:28:24 强制重启；21:29:34 boot record：`current=3840x2160@152 | 4K=[50,59,60,100,120,152] | 152=YES | drv=DBA96CA2`（重启后 v14 这一次 boot 是 152）。
+- 21:32 回退 v9（F09BFB16）→ 152 正常。
+- 结论：v14 在应用（disable/enable）时引起硬死机（与 v3 同级的 nvlddmkm id=14 签名）→ 这条「失败块重试」线彻底放弃。当前 v9。

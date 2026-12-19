@@ -21,7 +21,7 @@ corrected 2026-12-15.)
 ## Current configuration
 
 ```
-Driver   610.88 (32.0.16.1088) + v9 patch (F09BFB16…)  [v10-v13 reverted]
+Driver   610.88 (32.0.16.1088) + v9 patch (F09BFB16…)  [v10-v14 reverted]
 Display  3840x2160 @ 152 Hz, 12 bpc, RGB
 G-Sync   enabled
 Boot     testsigning = Yes  →  Test Mode watermark
@@ -446,3 +446,5 @@ screen until Win+P (16:21:34). Unverified; one cold boot test; revert to v9 on f
 Unsigned MD5 9120f3e07eef01588c869e0ac890bfba, signed 111959062befdc0eaed049a5c417be47.
 
 v13 candidate result (2026-12-19 21:16:43 cold boot): FAILED — 4K=[50,59,60], 152=NO → reverted to v9 at 21:18.
+
+v14 candidate (stall-free 4-attempt retry, 21:24): black-screen hard freeze at apply (nvlddmkm id=14 21:25:10) -> forced reboot -> reverted to v9 21:32.

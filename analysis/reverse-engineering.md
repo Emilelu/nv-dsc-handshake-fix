@@ -879,3 +879,10 @@ Given round 30's conclusion (the stalls, not the retry idea per se, may be what 
 - same success -> 0x140055f8d / exhausted -> xor al,al; jmp 0x140055fa2.
 Risk: without a delay the sink likely isn't readier than on the first try (low expected value).
 Not built, not applied — needs user approval first.
+
+### v14 result (21:24-21:32): black-screen hard freeze -> forced reboot -> reverted
+
+v14 = v9 + stall-free 4-attempt retry of the 16-byte caps read (same block 0x140055eef).
+Apply -> black screen + system hang (nvlddmkm id=14 at 21:25:10; same signature as v3). User force-rebooted
+21:28:24; the 21:29:34 boot record shows 152=YES (v14 boot after reboot), then reverted to v9 at 21:32.
+=> retry-on-failure approach abandoned entirely (v12, v13, v14 all bad).
