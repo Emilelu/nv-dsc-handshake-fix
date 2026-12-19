@@ -855,3 +855,15 @@ Record 21:17:50: current=3840x2160@60, 4K=[50,59,60], 152=NO, drv=11195906 → v
 same "152 gone" as v12. Reverted to v9 (21:18) → 152 back. The "16-byte caps read fails at cold boot"
 theory is not confirmed. Note: v12/v13 both retry-stall patches; both failed; v9 remains the only
 version with 6/6 list success.
+
+### Round 30 — after v13 failed: what the record implies
+
+boot-history: v9 6/6 (100%) -> v12 0/1 -> v13 0/1. Both retry-stall candidates produced the
+identical "152 gone" record (4K=[50,59,60]) at first cold boot after install.
+Since v12 (setDscEnable retry) and v13 (16-byte caps read retry) touch completely different
+code paths, their only common trait is adding KeStallExecutionProcessor stall loops on paths that
+DO execute at boot (the AUX read / DPCD 0x160 read/write failures are common at cold boot).
+=> likely the stall itself is the problem: at cold boot these failure paths are hit repeatedly
+(e.g. per device / per attempt), each retry adds 200ms -> blows a timing budget -> the display
+enumeration comes out with only 50/59/60.
+Conclusion: stop adding stalls; consider a stall-free (immediate, tiny) retry if any.
