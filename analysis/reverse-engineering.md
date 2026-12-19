@@ -745,3 +745,18 @@ immediately (no ETW/DbgPrint call). 0x141590540 does call 0x140df2060 (same arg-
    does not emit them anywhere we could capture without instrumenting the driver.
 So runtime evidence for the cold-boot failure can only come from: a state read via a debugger /
 another driver, or the observed behaviour (152 present/absent, Win+P) itself.
+
+### Round 24: the DSC attach-query functions
+
+- `0x140042640` copies the DSC caps fields (0x410, 0x414, 0x420/0x424/0x428/0x430/0x440/0x444/0x448,
+  0x428..) into a caller struct; called by exactly 2 functions:
+  - `ConnectorImpl::compoundQueryAttachMSTDsc` 0x140034160-0x140034a7a (2330 B)
+  - `ConnectorImpl::compoundQueryAttachSSTDsc` 0x140035750-0x14003644a (3322 B)
+  Both `[r13+0x478]` (the DSC device ptr set by 0x140056360) and call 0x140042640 -> then copy
+  [rsi+0x10]/[rsi+0x20]/[rsi+0x24]/[rsi+0x34]/[rsi+0x48] (stream timing fields) into the same
+  struct (DSC PPS/stream config construction).
+- Also: `0x140045320` (checks [rbx+0x410]!=0 or [rbx+0x420]!=0 or [rbx+0x428]!=0 then calls
+  0x140054b00) has no direct callers (funclet / vtable-only).
+- vtable+0x148 (DSC-supported getter) call sites in the DP code range are only 5 functions:
+  enableFlush, fireEventsInternal, the two link-rate funclets (0x14003b9f9 / 0x14004b5ae),
+  0x140056360.
