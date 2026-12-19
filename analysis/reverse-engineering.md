@@ -792,3 +792,25 @@ compoundQueryAttachSSTDsc takes the [0x410]==0 branch. Candidate root cause for 
   [rbp+0x46]=[r15+0x76], [rbp+0x47]=[rdi+0x679], [rbp+0x38]=[r15+0x50], [rbp+0x40]=..., [rbp+0x44],
   then calls [rdi+0x30]->vtable+0x58 and finally the function at rbp-0x60 (DSC PPS builder).
 - The lanes constant 0x2277=8823 / 0x1fc6=8134 / 0x1acc=6860 -> the DSC throughput multipliers.
+
+### Round 27: parseDscCaps full field map + the silent 16-byte read
+
+`0x140055880 parseDscCaps(rcx=dev, rdx=16-byte caps block, r8d=len)` sets (dev = r9 = rcx):
+- cap[0] bits 2/4/8 -> [0x40c]=1 / [0x40a]=1 / [0x40b]=1
+- [0x410]=cap[1]&0xf (DSC version major), [0x414]=cap[1]>>4 (minor)
+- [0x418]=cap[2]&3, [0x41c]=cap[3]
+- [0x420]=DSC decoder version mapping from cap[0xd] bits: 4->0x18, 2->0x14, 1->0x10; else cap[4]
+  bits: 0x80->0xc, 0x40->0xa, 0x20->0x8, 0x10->0x6, 0x08->0x4, 0x02->0x2, 0x01->0x1
+- [0x424]=line buffer width: (cap[5]&0xf)==8->8, 0->9, 1->0xa ... 7->0x10
+- [0x428]=cap[6]&1 (block prediction); [0x42c]=cap[7]|(cap[8]&3)<<8; [0x430]=cap[4]|cap[0xd]<<8
+- [0x434..0x438]=cap[9] bits 0..4; [0x43c] |= cap[0xa] bits (8->4,4->2,2->1)
+- [0x440]=cap[0xb]&0xf; [0x444]=cap[0xb]>>4; [0x448]=(cap[0xc]*5)<<6
+- [0x458]=cap[0xf]&7 (0..4) -> returns al=1 always (even for >4)
+- DOES NOT set [0x408]/[0x409] (those are getDSCSupport's).
+Callers of the 16-byte read vtable+0x1a8 = 0x140055e80: 127 sites; the DP ones include assessLink
+0x140031d2e and processNewDevice 0x1400441f2. In assessLink the call at 0x140031d2e is NOT checked
+(next instr 0x140031d34 cmp [rdi+0x275],0) -> a failed 16-byte caps read is silently ignored, leaving
+0x410.. = 0.
+This is the strongest candidate for the 16:21:34 black screen: getDSCSupport forced OK (v9), so the
+152 mode is offered; the 16-byte caps read fails -> parseDscCaps not run -> caps fields 0 -> the
+attach query (compoundQueryAttachSSTDsc) builds a degenerate DSC config.
