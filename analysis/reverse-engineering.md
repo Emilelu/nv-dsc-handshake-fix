@@ -623,3 +623,21 @@ that connector's link budget.
 push rbp,r12,r13,r14,r15 (5*8=0x28); `lea rbp,[rsp-0x37]`; `sub rsp,0xd0`.
 => rbp = rsp_entry-0x5f, frame bottom rsp_entry-0xf8, cookie at [rbp+0x2f].
 `rbp-0x60` = rsp_entry-0xbf (inside frame, untouched: used slots are 0xd,0x11,0x15,0x17,0x18,0x19,0x59).
+
+### Correction (round 16): the "ConnectorImpl vtable" walk was unreliable
+
+`0x140006180` (`mov al,1; ret`) is a shared trivial stub present in ~300 vtable/data slots, so
+walking back from the 0x14003d520 pointer to a "vtable base" (0x140e48808) crossed unrelated
+tables. The slot mapping (+0x118 / +0x2d0 / +0x148 / +0x150) claimed in the round-16 entry above
+is NOT confirmed and must not be used. What IS confirmed about the DSC path:
+
+- getDSCSupport 0x140051950 reads DPCD 0x60 via vtable+0x1b0 (getDpcdData 0x140051c70), sets
+  [dev+0x409]/[dev+0x40c] bits and [dev+0x408] = OR; failure path 0x1400519e7 logs then falls into
+  the same tail.
+- v9 = NOP the toggled gate (0x140031c96) + NOP the read-failure jne (0x1400519c1) + force the
+  capability byte (0x1400519c3). 6/6 boots had 152 in the mode list; 1 boot (16:21:34) had the
+  external screen black until Win+P.
+- v10-v12 (setDscEnable retry stubs) failed: v12's cold boot 18:38:51 lost 152 and showed
+  artifacts. Reverted to v9 at 18:45. No further driver change without a verified fix.
+- Open items: the exact function that turns [dev+0x408] into the 152 mode entry, and the class of
+  the object behind the DSC-gated limit funclets (0x14003b9f9 / 0x14004b5ae).
