@@ -692,3 +692,18 @@ None returns a DP link rate (162/270/540/810). So the limit funclet's X is proba
 "getMaxLinkRate" vtable method — re-check the funclet calling convention (maybe eax is set from
 `vtable+0x118` of a *different* structure, or the compare is on a boolean and thresholds are
 reachable only via the edx-arg arithmetic path).
+
+### Round 20: the limit-funclet object is EvoMainLink; +0x118 = getMaxLinkRate (0x14005feb0)
+
+- vtable 0x140e4ab98 (96 entries) = `DisplayPort::EvoMainLink` / `EvoMainLink2x` (strings in its
+  methods: "EvoMainLink::dscCrcTransaction", "EvoMainLink2x::clearFlushMode", ...).
+- Its slot +0x118 = 0x14005feb0 `getMaxLinkRate`:
+  - `[rcx]->vtable+0xf8` returns al bitmask: bit2 -> 0x7d0 (2000 = UHBR20), bit1 -> 0x546 (1350 =
+    UHBR13.5), bit0 -> 0x3e8 (1000 = UHBR10)
+  - else: `min([rcx+0x14], [rcx+0x10])` (if [rcx+0x27] or [rcx+0x26] nonzero -> [rcx+0x14] else
+    [rcx+0x10])
+  - returns the max link rate in 10 MHz units.
+- Its +0x2d0 = 0x14005f780 (still to read).
+=> The funclet inserts into the list all standard link rates <= getMaxLinkRate(): 162/270/540/810 and
+   1000/1350/2000 (and the flag-gated 250/500 extras) — it is the connector's supported link-rate
+   list, not the 152-mode filter. So the 152 filter is still elsewhere.
