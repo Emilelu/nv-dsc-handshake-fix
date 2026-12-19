@@ -641,3 +641,17 @@ is NOT confirmed and must not be used. What IS confirmed about the DSC path:
   artifacts. Reverted to v9 at 18:45. No further driver change without a verified fix.
 - Open items: the exact function that turns [dev+0x408] into the 152 mode entry, and the class of
   the object behind the DSC-gated limit funclets (0x14003b9f9 / 0x14004b5ae).
+
+### DeviceImpl vtable +0x1a8 / +0x1b8 = DSC caps read + DPCD write (round 17)
+
+- vtable+0x1a8 = 0x140055e80: reads DPCD 0x60 with length 0x10 into [dev+0x3f8] (16-byte DSC caps
+  block) via vtable+0x1b0 (getDpcdData); on success calls 0x140055880 (parseDscCaps); returns al.
+  This is what assessLink calls right after getDSCSupport returns true (0x140031d2e).
+- 0x140055880 parseDscCaps(rcx=dev, rdx=capbuf, r8d=len):
+  - requires len >= 0x10, else logs "DSC caps buffer must be greater than or equal to 16"
+  - cap[0] bits: 2 -> [dev+0x40c]=1, 4 -> [dev+0x40a]=1, 8 -> [dev+0x40b]=1
+  - [dev+0x410] = cap[1] & 0xf ; [dev+0x414] = cap[1] >> 4 ; [dev+0x418] = cap[2] & 3 ;
+    [dev+0x41c] = cap[3] ; ...
+- vtable+0x1b8 = 0x140056260: the DPCD **write** counterpart (setDpcdData): same isFakedDevice
+  check (0x140056289) + same "0x3a5==4 && 0x3a6==0 -> *out=4" special case, then write via
+  [rcx+0x10] vtable. This is what setDscEnable calls for the 0x160 writes.
