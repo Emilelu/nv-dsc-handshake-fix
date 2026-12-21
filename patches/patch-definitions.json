@@ -860,7 +860,7 @@
         ]
       },
       "marketing_version": "610.88",
-      "status": "CURRENT (2026-12-21 18:06): v15 installed (v9 + HBR2 cap, signed 5E63CCF3...) awaiting cold-boot test. HISTORY: stock 610.88 = 412CB552. v15 first apply 17:42 showed 270 modes/4K gone/2560x1440@60 -> reverted to stock 17:44; the 270-mode break did NOT reproduce at 18:00 (v15a-f subsets all OK) nor 18:05 (full v15 re-apply 378 modes/4K6/152). v9: 7/9 (black screen 16:21:34; 23:08:12 lost 152; 23:45 testsigning-off incident counted fail). v10-v14 failed/reverted: v12 18:38 lost 152, v13 21:16 lost 152, v14 21:24 hard freeze at apply. 2026-12-21 17:26 boot on stock: 152=YES (warm monitor).",
+      "status": "CURRENT: stock 610.88 (412CB552…) restored 2026-12-22 03:14 after v15 cold boot 03:12:13 failed (270 modes, 4K modes 0, no 3840x2160 in list, current 60) -> the same 270-mode state as v15 first apply 17:42 on 12-21. v15: 1/2 (in-place apply OK; first cold boot failed). v9: 7/9; v10-v14 all failed; v15 discarded.",
       "expected_hashes": {
         "original": "412cb552e064341dc5f43b2772563b89",
         "v7_unsigned": "ac6758df8410bcdace9e911f823e14f8",

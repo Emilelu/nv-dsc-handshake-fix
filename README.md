@@ -21,17 +21,16 @@ corrected 2026-12-15.)
 ## Current configuration
 
 ```
-Driver   610.88 (32.0.16.1088) + v15 candidate (v9 + HBR2 cap, signed 5E63CCF3…)
-         installed 2026-12-21 18:05, awaiting the cold-boot test
-Display  3840x2160 @ 152 Hz, 32 bpp (378 modes, 4K 6 options) — warm-monitor state
+Driver   610.88 (32.0.16.1088) ORIGINAL (412CB552…) — v15 cold boot 2026-12-22 03:12:13 failed
+         (270 modes, 4K gone), reverted to stock 03:14; 152 Hz reaches via re-enumerate
+Display  3840x2160 @ 152 Hz, 32 bpp (378 modes, 4K 6 options) — after the 03:14 device re-enable
 G-Sync   enabled (DRS database)
 Boot     testsigning = Yes (re-set 2026-12-19 23:50; effective since the next boot)
 ```
 
-**Latest state (2026-12-21 18:06):** v15 is installed. It was first applied at 17:42 and the
-mode list fell to 270 modes / no 4K / 2560x1440@60; reverted to stock 17:44; the break did
-NOT reproduce at 18:00 (subsets v15a–v15f all 378 modes / 4K 6 / 152) nor at 18:05 (full v15
-re-applied: 378 / 4K 6 / 152). No cold-boot sample yet. **v15 is a candidate, not a fix.**
+**Latest state (2026-12-22 03:14):** v15 cold-booted at 03:12:13 and FAILED — 270 modes, no 4K at
+all. Reverted to stock 610.88 (412CB552…) at 03:14; 152 Hz is back (378 modes / 4K 6). v15 is
+discarded. (Its 17:42 first-apply 270-mode break turned out to be the same thing, not a transient.)
 
 **v9 history: 7 / 9** (was 7/8 at 12-19 23:08; the 23:45 boot was the testsigning-off
 incident). v9 is the last version that ever reached 152 on a cold boot; v10–v14 all failed
@@ -208,7 +207,7 @@ before writing.
 | v12 | v9 + 3 bounded retry stubs in `setDscEnable` (DPCD 0x160 read + writes, 40×5 ms) | **0/1 — 18:38 cold boot lost 152 + 花屏** | reverted |
 | v13 | v9 + 16-byte DSC caps read retry (0x140055eef, 20×10 ms) | **0/1 — 21:16:43 cold boot lost 152** | reverted |
 | v14 | v9 + stall-free 4-attempt retry of the same block | **hard freeze at apply** (nvlddmkm id=14 21:25:10) | reverted; do not use |
-| v15 | v9 + HBR2 cap (4 edits: 2× skip 0x32a in rate-list funclets, 2× decode 0x1e→0x21c) | apply: 17:42 broke the list (270 modes), 18:05 re-apply OK; **no cold boot yet** | **installed candidate** |
+| v15 | v9 + HBR2 cap (4 edits: 2× skip 0x32a in rate-list funclets, 2× decode 0x1e→0x21c) | **1/2 — 17:42 apply broke list (270 modes), 18:05 re-apply OK, 12-22 03:12:13 cold boot 270 modes / no 4K** | **failed; reverted to stock** |
 
 **So the retry idea was wrong** — the read is not failing. The gate is upstream
 (`assessLink`) and the capability value itself; that is what v7/v8/v9 target.
@@ -367,7 +366,7 @@ schtasks /create /tn "nv-dsc-boot-record" /sc onstart /ru SYSTEM /rl highest ^
   12-19 16:21:34 boot left the external screen black until Win+P was cycled several times —
   forcing the capability moves the failure from "152 missing" to "152 set but the screen is
   dark".
-- **v15 is untested on a cold boot** and once broke the mode list at apply (270 modes).
+- **v15 breaks the mode list (270 modes, no 4K)** — reproduced at apply 17:42 and at the 12-22 03:12:13 cold boot.
 - **v9 forces the DSC capability bits to "supported"** (`mov eax,3`) and skips the
   AUX-failure branch. It does not prove the sink reported DSC; it overrides what it
   reported.

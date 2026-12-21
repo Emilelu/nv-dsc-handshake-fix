@@ -170,3 +170,11 @@ To isolate: (a) on v9, plug HDMI back -> see if 152 disappears / artifacts retur
   18:02 v15f (P3+P4) — every one applied cleanly: 378 modes / 4K 6 / 152.
 - 18:05 full v15 re-applied (5E63CCF3) → 378 modes / 4K 6 / 152 — the 17:43 270-mode break did NOT reproduce.
 - Status: v15 installed again for the cold-boot test.
+
+## 2026-12-22 03:12:13 — v15 cold boot FAILED: 270 modes, no 4K (no 3840x2160 at all) → reverted to stock
+
+- boot 03:12:13 (v15 5E63CCF3…), record 03:13:25: `current=3840x2160@60/32bpp | total modes=270 | 4K modes=0 | 152=NO`.
+- This is the SAME state seen at v15's first apply (17:42 on 12-21): 270 modes, 4K list empty, display 60.
+  So the 17:42 break was not a transient — the HBR2 cap makes a cold-boot enumeration drop all 4K modes.
+- 03:14 revert to stock 610.88 (412CB552…) via device disable/enable -> `DISPLAY6 current=3840x2160@152 | 378 modes | 4K 6 options`; recovered.
+- v15 = 1/2 (the 18:05 in-place apply was OK; the first cold boot failed). v15 discarded.
