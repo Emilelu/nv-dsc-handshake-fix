@@ -363,10 +363,11 @@ schtasks /create /tn "nv-dsc-boot-record" /sc onstart /ru SYSTEM /rl highest ^
 
 ## Known limitations
 
-- **v9: 7 / 8 boots had 152 in the mode list**, but the 12-19 16:21:34 boot left the
-external screen black until Win+P was cycled several times — forcing the capability
-moves the failure from "152 missing" to "152 set but the screen is dark".
-  Longer observation is still running.
+- **v9: 7 / 9 boots had 152 in the mode list** (the 6/6 was luck — 23:08:12 failed), and the
+  12-19 16:21:34 boot left the external screen black until Win+P was cycled several times —
+  forcing the capability moves the failure from "152 missing" to "152 set but the screen is
+  dark".
+- **v15 is untested on a cold boot** and once broke the mode list at apply (270 modes).
 - **v9 forces the DSC capability bits to "supported"** (`mov eax,3`) and skips the
   AUX-failure branch. It does not prove the sink reported DSC; it overrides what it
   reported.

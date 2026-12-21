@@ -1,12 +1,12 @@
 # Installation
 
-**Current configuration: 610.88 + v9 patch** (3840×2160 @ 152 Hz, 12 bpc, RGB,
-`testsigning = Yes`, Test Mode watermark). v9 = v7 (NOP the "link toggled" gate in
-`assessLink`, `0x140031c96`) + v8 (force the DSC capability byte, `mov eax,3` at
-`0x1400519c3`) + one more NOP at `0x1400519c1` so the forced value is reached even when
-the DPCD 0x60 AUX read fails.
-Sample: v9 2 / 2 boots so far (13:45:09 after shutdown, 14:34:34 after restart);
-v8 was 2 / 3 (failed 12:49 after overnight power-off); v7 1 / 2.
+**Current configuration (2026-12-21 18:06): 610.88 + v15 candidate** (v9 + HBR2 cap, signed
+`5E63CCF3…`), `testsigning = Yes`, Test Mode watermark. v15 is a candidate awaiting a cold-boot
+test; v9 is the last version that ever reached 152 on a cold boot (7/9). v9 = v7 (NOP the "link
+toggled" gate in `assessLink`, `0x140031c96`) + v8 (force the DSC capability byte, `mov eax,3`
+at `0x1400519c3`) + one more NOP at `0x1400519c1` so the forced value is reached even when the
+DPCD 0x60 AUX read fails.
+Sample: v7 1/2, v8 2/3, v9 7/9; v10–v14 all failed and were reverted.
 
 The alternate — stock 610.88 plus G-Sync, no patch, no watermark — is the fallback.
 On stock the cold boot may lose the DSC modes (power-cycle the monitor restores them).
@@ -94,7 +94,8 @@ match, unless `--force` is given.
 **Do not use any 577.00 patch set** — all ten failed; see the README table.
 
 Expected hashes for 610.88 v9 (three edits: `0x31496` 6 NOPs, `0x511C1` 2 NOPs,
-`0x511C3` `B8 03 00 00 00`):
+`0x511C3` `B8 03 00 00 00`) — the v15 candidate additionally carries the four HBR2-cap edits
+listed in `patches/patch-definitions.json`:
 
 ```
 original nvlddmkm.sys          412cb552e064341dc5f43b2772563b89
