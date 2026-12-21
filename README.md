@@ -52,7 +52,7 @@ Cold-boot history on this line (152 Hz present after power-on, no cable re-plug)
 |---|---|
 | v7 | 1 / 2 |
 | v8 | 2 / 3 (failed at 12:49 after an overnight power-off) |
-| **v9** | **6 / 6 so far** — 152 in the mode list; 12-19 16:21:34 boot: screen stayed black until Win+P |
+| **v9** | **7 / 8** — 152 in the mode list; 12-19 16:21:34 boot: screen stayed black until Win+P; 23:08:12 boot lost 152 |
 
 **The samples are small.** Treat v9 as a candidate that fixed the last known hole, not
 as proof of 100%.
