@@ -21,18 +21,23 @@ corrected 2026-12-15.)
 ## Current configuration
 
 ```
-Driver   610.88 (32.0.16.1088) + v9 patch (F09BFB16…)  [v10-v14 reverted]
-Display  3840x2160 @ 152 Hz, 12 bpc, RGB
-G-Sync   enabled
-Boot     testsigning = Yes  →  Test Mode watermark
+Driver   610.88 (32.0.16.1088), ORIGINAL (412CB552…) — v9 was refused at 23:44 (testsigning
+         missing from BCD → Kernel-PnP 219 0xC0000428, CM_PROB_UNSIGNED_DRIVER 52); the original
+         driver was restored to DriverStore (device Status OK, 3840x2160@60, 375 modes)
+Display  3840x2160 @ 60 Hz (stock); 152 Hz comes back after a re-plug / power-cycle
+G-Sync   enabled (DRS database)
+Boot     testsigning = Yes, pending a reboot (bcdedit /set testsigning on at 23:50)
 ```
 
-**v9 is the current patch again** (reverted 2026-12-19 18:45 after v12 failed the cold boot). v12 was applied 17:19: v12 = v9 + three in-place
-bounded retry stubs in `setDscEnable` (`0x140056617`, `0x140056aec`, `0x140056bea`): the DPCD
-0x160 AUX read and the two writes are retried **40×5 ms (up to 200 ms)** before the failure
-path is taken. v11 (17:09) was the same with 8×1 ms; v10 (17:02) had a counter bug
-(sentinel check never decremented → infinite retry). Neither v10 nor v11 had a boot sample.
-v9 itself = v7 + v8 + one more NOP.
+**Latest state (2026-12-19 23:44–23:50):** testsigning went missing from BCD, v9 was refused at
+boot, and the original 610.88 was restored. To return to v9: reboot once (testsigning takes
+effect), then re-apply `binaries/nvlddmkm.sys.610.88.v9` with `tools/replace-driver.ps1`.
+
+**v9 history: 7 / 8 cold boots** — the 6 / 6 streak ended at 23:08:12 (152 gone). v9 is the last
+patch applied; v10–v14 are all reverted (v12 18:38 lost 152 + 花屏, v13 21:16 4K=[50,59,60],
+v14 21:24 hard freeze at apply). v12 = v9 + three in-place bounded retry stubs in `setDscEnable`
+(`0x140056617`, `0x140056aec`, `0x140056bea`, 40×5 ms); v11 was the same with 8×1 ms; v10 had a
+counter bug (infinite retry). v9 itself = v7 + v8 + one more NOP.
 
 1. **v7** — in `assessLink`, NOP the `je` that skips the DSC-caps read when no HPD
    long-pulse has set the "link state toggled" flag (`0x140031c96`).
@@ -198,11 +203,10 @@ before writing.
 | v6 | in-place retry of the DPCD 0x60 AUX read (8 × 1 ms) | **cold boot still 50/59/60, no nvlddmkm error** | **failed** — the read succeeds, the sink reports DSC=0 |
 | v7 | `assessLink`: NOP the "link toggled" gate (`0x140031c96`) | 1 / 2 cold boots (152, then 60) | insufficient alone |
 | v8 | v7 + force the capability byte (`0x1400519c3` → `mov eax,3`) | 2 / 3 cold boots (failed 12:49 after overnight power-off) | closes the success path only — AUX-read failure still bails |
-| **v9** | v8 + NOP the AUX-failure branch (`0x1400519c1` `jne`) | **6 / 6 boots so far — 152 in mode list** (1 boot: black until Win+P) | **current candidate** |
+| **v9** | v8 + NOP the AUX-failure branch (`0x1400519c1` `jne`) | 7 / 8 boots — 152 in mode list (1 boot: black until Win+P; failed 23:08:12) | **last candidate; reverted (testsigning)** |
 | v10 | v9 + 3 retry stubs (buggy counter → infinite loop) | applied 17:02, replaced 17:09 | superseded |
 | v11 | v9 + 3 bounded retry stubs (8×1 ms) | applied 17:09, replaced 17:19 | superseded |
 | v12 | v9 + 3 bounded retry stubs in `setDscEnable` (DPCD 0x160 read + writes, 40×5 ms) | **0/1 — 18:38 cold boot lost 152 + 花屏** | reverted |
-| **v9** | v8 + NOP the AUX-failure branch | **6 / 6 (with 1 black-screen)** | **current (reverted)** |
 
 **So the retry idea was wrong** — the read is not failing. The gate is upstream
 (`assessLink`) and the capability value itself; that is what v7/v8/v9 target.
@@ -356,7 +360,7 @@ schtasks /create /tn "nv-dsc-boot-record" /sc onstart /ru SYSTEM /rl highest ^
 
 ## Known limitations
 
-- **v9: 6 / 6 boots had 152 in the mode list**, but the 12-19 16:21:34 boot left the
+- **v9: 7 / 8 boots had 152 in the mode list**, but the 12-19 16:21:34 boot left the
 external screen black until Win+P was cycled several times — forcing the capability
 moves the failure from "152 missing" to "152 set but the screen is dark".
   Longer observation is still running.
@@ -375,6 +379,28 @@ moves the failure from "152 missing" to "152 set but the screen is dark".
 
 Ready-to-post report: [`docs/FEEDBACK-TO-NVIDIA.md`](docs/FEEDBACK-TO-NVIDIA.md).
 Upstream issue: `NVIDIA/open-gpu-kernel-modules#1667`.
+
+## macOS port: same root cause, plus two more findings (2026-12-21)
+
+The same cold-boot DSC failure was fixed on the macOS port of 620.70.06 (same R7000 / TU117 /
+HKC G28XR), which confirms the root cause above and adds two pieces of data for the Windows side:
+
+- **DPCD 0x60 really reads 0 on a cold boot.** After a re-assess the macOS log shows the parsed
+  caps (ver 1.1, sliceMask 0xb, maxSlices 4, rcSz 118). Reading the caps on every `assessLink()`
+  and forcing DSC decompression support when the 0x60 read fails/returns 0 (the equivalent of
+  v7 + v8 + v9) made 3840x2160@152 validate again.
+- **HBR3 x4 channel equalization fails on this sink** under the macOS port
+  (`Link training failed ... err=0x80000620` = LINK_TRAINING_ERR + CHANNEL_EQUALIZATION_ERR,
+  EQ_DONE_LANE 0). Capping the external link at HBR2 x4 lets the DSC calculation pick 199 bpp
+  (12.44 bpp) instead of 256 (16.06 bpp), and 152 Hz trains and holds, including 12 bpc with
+  `nvmaxbpc=12`. Worth trying on Windows if a boot ever gets past enumeration but fails at link
+  training.
+- The macOS port also needed an RM-level vblank fallback for Turing (no RG-semaphore vblank
+  interrupt in `nvEvoC5`); that took Chrome rAF on the external 4K@152 display from 76 to
+  ~151 fps. Unrelated to DSC, but it is what made the 152 Hz result verifiable.
+
+Patches and measurements: `nullmoth/nvidia-macos-driver` PR #804 and
+`docs/R7000-TU117-4K152-DSC-VBLANK.md` in the driver repo.
 
 ## Tooling
 

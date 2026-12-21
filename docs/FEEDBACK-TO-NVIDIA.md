@@ -76,9 +76,16 @@ Three byte edits on 610.88's `nvlddmkm.sys`:
 - `0x1400519c1` — NOP the `jne` to the failure path so the override below runs either way
 - `0x1400519c3` — `mov eax, 3`: force the two DSC capability bits
 
-Result: 4K 152 Hz on **2 / 2** boots so far (after a shutdown and after a restart).
-Prior versions: v7 1 / 2, v8 2 / 3. The override forces the capability answer; it does
-not prove the sink reported DSC.
+Result: 4K 152 Hz on **7 / 8** cold boots (the 6 / 6 streak ended 2026-12-19 23:08:12; one
+boot left the panel black until Win+P). Prior versions: v7 1 / 2, v8 2 / 3, v13 0 / 1, v14
+froze the machine. The override forces the capability answer; it does not prove the sink
+reported DSC.
+
+The same root cause (DPCD 0x60 reading 0 on a cold boot, caps only read after an HPD long
+pulse) and the v7+v8+v9 equivalent were independently confirmed on the macOS port; there a
+HBR2 cap (DSC 199 bpp instead of 256) was additionally needed because HBR3 channel
+equalization failed. See the README section "macOS port: same root cause, plus two more
+findings" and nullmoth/nvidia-macos-driver PR #804.
 
 **Attachments**
 
