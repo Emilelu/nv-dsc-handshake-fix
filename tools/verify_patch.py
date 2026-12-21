@@ -13,7 +13,7 @@ DEF_PATH = os.path.join(HERE, '..', 'patches', 'patch-definitions.json')
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--input', required=True)
-    ap.add_argument('--version', default='v3')
+    ap.add_argument('--version', default='v15')  # current candidate
     args = ap.parse_args()
 
     with open(DEF_PATH, 'r', encoding='utf-8') as f:
