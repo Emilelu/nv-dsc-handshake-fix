@@ -12,3 +12,6 @@ boot-history.log
 # generated machine state (local only)
 display-info.txt
 soft-replug2.txt
+
+# worklog (moved from C workspace 2026-12-21)
+worklog/
