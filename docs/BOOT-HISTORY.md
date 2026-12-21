@@ -164,3 +164,10 @@ To isolate: (a) on v9, plug HDMI back -> see if 152 disappears / artifacts retur
 - 备注：17:27:45 那次启动（原版 412CB552）记录是 `152=YES、4K=[50,59,60,100,120,152]`（stock 1/1）——
   说明显示器"热"的时候原版也能列 152。
 - 结论：这组 HBR2 cap 改法过头，把模式枚举弄坏了；v15 作废。
+
+## 2026-12-21 18:00–18:06 — v15 isolation tests: no subset reproduces the 270-mode break; v15 re-applied
+
+- 18:00 v15a (v9+P1+P2), 18:01 v15b (v9+P3), 18:01 v15c (v9+P4), 18:02 v15d (P12+P3), 18:02 v15e (P12+P4),
+  18:02 v15f (P3+P4) — every one applied cleanly: 378 modes / 4K 6 / 152.
+- 18:05 full v15 re-applied (5E63CCF3) → 378 modes / 4K 6 / 152 — the 17:43 270-mode break did NOT reproduce.
+- Status: v15 installed again for the cold-boot test.
