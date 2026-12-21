@@ -1,9 +1,11 @@
 # Driver signing notes
 
-Current configuration: **610.88 + v9 patch (self-signed), `testsigning = Yes`, Test Mode
-watermark.** The stock WHQL configuration (610.88 unpatched, `testsigning = No`, no
-watermark) is the fallback if the patch is removed. Nothing in this document removes
-the Test Mode watermark; it explains the mechanics and what was measured.
+Current configuration (2026-12-21 18:06): **610.88 + v15 candidate (self-signed),
+`testsigning = Yes`, Test Mode watermark.** The stock WHQL configuration (610.88 unpatched,
+`testsigning = No`, no watermark) is the fallback if the patch is removed. On 2026-12-19
+23:44 a boot with `testsigning` missing from BCD refused the v9 file with Kernel-PnP 219
+`0xC0000428` / code 52 — see `BOOT-HISTORY.md`. Nothing in this document removes the Test
+Mode watermark; it explains the mechanics and what was measured.
 
 ## Two different signature checks
 

@@ -3,14 +3,14 @@
 Driver: `nvlddmkm.sys` build `32.0.16.1088` (GeForce 610.88 branch)
 Size: 120,332,520 bytes — MD5 `412cb552e064341dc5f43b2772563b89`
 
-> **Status (2026-12-19).** Current patch = **v9** (boots with 152 in mode list: 6/6 so far; v8 2/3, v7 1/2).
-> One of the 6 (12-19 16:21:34) had the external screen black until Win+P — a new failure
-> mode: 152 is offered and set, but the first DSC enable at boot can fail silently.
-> The cold-boot gate is not link training but the DSC-capability decision: `assessLink`'s
-> "link state toggled" gate (v7), the DPCD 0x60 capability byte (v8), and the AUX-read
-> failure branch that skipped the override (v9). Sections below are chronological; where
-> an earlier section calls something "closed" or "root cause", the v7 / v8 / v9 section at
-> the end supersedes it.
+> **Status (2026-12-21 18:06).** Installed: **v15 candidate** = v9 + HBR2 cap (4 edits), awaiting the
+> cold-boot test. Last version that ever reached 152 on a cold boot: **v9, 7/9** (not 100% — the
+> 6/6 streak was luck; 23:08:12 lost 152 again, 16:21:34 had 152 set but the screen black until
+> Win+P). v10–v14 all failed and were reverted (v14 hard-froze at apply; v12/v13 lost 152 at
+> cold boot). Sections below are chronological research notes; **later sections supersede earlier
+> ones** — in particular the early "152 filter" claim (line ~551) was withdrawn (see the
+> correction notes at rounds 16/22), and the v7/v8/v9 section at the end is the only current
+> account of the capability path.
 
 All symbols listed below are C++ decorated strings present in the binary's `.text`
 section, which makes function identification straightforward.
@@ -548,7 +548,8 @@ Only two callers exist:
 - Called from the two helpers that read the DSC getters:
   0x14003b9f9.. (calls with 0xa2,0x10e,0x21c,0x32a) and 0x14004b5ae.. (0xa2,0xfa,0x10e,0x21c,0x32a,
   0x1f4). Both check `vtable+0x148` (DSC supported) and `vtable+0x150` (0x409) before feeding limits.
-  => this is where DSC capability changes the usable mode limits (the 152 filter).
+  => (SUPERSEDED, see round 22: this is the link-rate table — EvoMainLink::configureLinkRateTable
+  and getMaxLinkRate — not the 152-mode filter. Kept only as history.)
 
 ### The two DSC-gated limit funclets (full disassembly read)
 

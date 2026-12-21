@@ -85,10 +85,11 @@ python tools\apply_patch.py --input nvlddmkm.sys --output nvlddmkm.sys.patched -
 python tools\verify_patch.py --input nvlddmkm.sys.patched --version v9
 ```
 
-`--version` selects the patch set; `v1`–`v9` exist for 610.88, **use `v9`** (the default
-of `apply_patch.py`). **v3 is unsafe** — it hard-freezes on a display-mode switch. v4/v5/v6
-failed, v7 is 1/2, v8 is 2/3. The script refuses to patch when the input MD5 or any
-original byte does not match, unless `--force` is given.
+`--version` selects the patch set; `v1`–`v15` exist for 610.88. **Use `v15`** for the current
+candidate (the default of `apply_patch.py` is still `v9`). **v3 is unsafe** — it hard-freezes on
+a display-mode switch. **v14 is unsafe** — hard freeze at apply. v4/v5/v6/v10–v13 failed; v7 1/2,
+v8 2/3, v9 7/9. The script refuses to patch when the input MD5 or any original byte does not
+match, unless `--force` is given.
 
 **Do not use any 577.00 patch set** — all ten failed; see the README table.
 
@@ -103,6 +104,7 @@ patched, signed (LocalDSCFix)   f09bfb16cecc694f088610dd8dd0238f
 
 v7: unsigned `ac6758df8410bcdace9e911f823e14f8` / signed `259595445244ba40ef5c5b71e4a305ab`.
 v8: unsigned `e32bf41ed5e51b0ed6856350dc3510bf` / signed `8ba1784f4a6a8ae00ea92c32048d0ef8`.
+v15: unsigned `a7c435a52371871da91c51f52423b27b` / signed `5e63ccf336d87410c68562a656ec73a1`.
 
 Signing changes the file hash, so the last two differ by design.
 

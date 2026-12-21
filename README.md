@@ -21,23 +21,22 @@ corrected 2026-12-15.)
 ## Current configuration
 
 ```
-Driver   610.88 (32.0.16.1088), ORIGINAL (412CB552…) — v9 was refused at 23:44 (testsigning
-         missing from BCD → Kernel-PnP 219 0xC0000428, CM_PROB_UNSIGNED_DRIVER 52); the original
-         driver was restored to DriverStore (device Status OK, 3840x2160@60, 375 modes)
-Display  3840x2160 @ 60 Hz (stock); 152 Hz comes back after a re-plug / power-cycle
+Driver   610.88 (32.0.16.1088) + v15 candidate (v9 + HBR2 cap, signed 5E63CCF3…)
+         installed 2026-12-21 18:05, awaiting the cold-boot test
+Display  3840x2160 @ 152 Hz, 32 bpp (378 modes, 4K 6 options) — warm-monitor state
 G-Sync   enabled (DRS database)
-Boot     testsigning = Yes, pending a reboot (bcdedit /set testsigning on at 23:50)
+Boot     testsigning = Yes (re-set 2026-12-19 23:50; effective since the next boot)
 ```
 
-**Latest state (2026-12-19 23:44–23:50):** testsigning went missing from BCD, v9 was refused at
-boot, and the original 610.88 was restored. To return to v9: reboot once (testsigning takes
-effect), then re-apply `binaries/nvlddmkm.sys.610.88.v9` with `tools/replace-driver.ps1`.
+**Latest state (2026-12-21 18:06):** v15 is installed. It was first applied at 17:42 and the
+mode list fell to 270 modes / no 4K / 2560x1440@60; reverted to stock 17:44; the break did
+NOT reproduce at 18:00 (subsets v15a–v15f all 378 modes / 4K 6 / 152) nor at 18:05 (full v15
+re-applied: 378 / 4K 6 / 152). No cold-boot sample yet. **v15 is a candidate, not a fix.**
 
-**v9 history: 7 / 8 cold boots** — the 6 / 6 streak ended at 23:08:12 (152 gone). v9 is the last
-patch applied; v10–v14 are all reverted (v12 18:38 lost 152 + 花屏, v13 21:16 4K=[50,59,60],
-v14 21:24 hard freeze at apply). v12 = v9 + three in-place bounded retry stubs in `setDscEnable`
-(`0x140056617`, `0x140056aec`, `0x140056bea`, 40×5 ms); v11 was the same with 8×1 ms; v10 had a
-counter bug (infinite retry). v9 itself = v7 + v8 + one more NOP.
+**v9 history: 7 / 9** (was 7/8 at 12-19 23:08; the 23:45 boot was the testsigning-off
+incident). v9 is the last version that ever reached 152 on a cold boot; v10–v14 all failed
+and were reverted. **v9 is not 100% either** — one boot left the screen black until Win+P,
+and the 23:08:12 boot lost 152 again. v9 = v7 + v8 + one more NOP.
 
 1. **v7** — in `assessLink`, NOP the `je` that skips the DSC-caps read when no HPD
    long-pulse has set the "link state toggled" flag (`0x140031c96`).
@@ -52,10 +51,10 @@ Cold-boot history on this line (152 Hz present after power-on, no cable re-plug)
 |---|---|
 | v7 | 1 / 2 |
 | v8 | 2 / 3 (failed at 12:49 after an overnight power-off) |
-| **v9** | **7 / 8** — 152 in the mode list; 12-19 16:21:34 boot: screen stayed black until Win+P; 23:08:12 boot lost 152 |
+| **v9** | **7 / 9** — 152 in the mode list; 12-19 16:21:34: screen black until Win+P; 23:08:12: lost 152 |
+| stock | 1 / 1 (12-21 17:26, monitor already warm) |
 
-**The samples are small.** Treat v9 as a candidate that fixed the last known hole, not
-as proof of 100%.
+**The samples are small.** Treat v9 as a candidate, not as proof of 100%.
 
 **Why the capability byte can be 0:** on a cold boot the sink sometimes answers DPCD
 0x60 with the DSC bits clear — or the read itself fails while the monitor is waking. A
@@ -203,10 +202,13 @@ before writing.
 | v6 | in-place retry of the DPCD 0x60 AUX read (8 × 1 ms) | **cold boot still 50/59/60, no nvlddmkm error** | **failed** — the read succeeds, the sink reports DSC=0 |
 | v7 | `assessLink`: NOP the "link toggled" gate (`0x140031c96`) | 1 / 2 cold boots (152, then 60) | insufficient alone |
 | v8 | v7 + force the capability byte (`0x1400519c3` → `mov eax,3`) | 2 / 3 cold boots (failed 12:49 after overnight power-off) | closes the success path only — AUX-read failure still bails |
-| **v9** | v8 + NOP the AUX-failure branch (`0x1400519c1` `jne`) | 7 / 8 boots — 152 in mode list (1 boot: black until Win+P; failed 23:08:12) | **last candidate; reverted (testsigning)** |
+| **v9** | v8 + NOP the AUX-failure branch (`0x1400519c1` `jne`) | 7 / 9 boots — 152 in mode list (1 boot: black until Win+P; 23:08:12 lost 152; 23:45 testsigning-off) | **last version that ever reached 152 on a cold boot; not 100%** |
 | v10 | v9 + 3 retry stubs (buggy counter → infinite loop) | applied 17:02, replaced 17:09 | superseded |
 | v11 | v9 + 3 bounded retry stubs (8×1 ms) | applied 17:09, replaced 17:19 | superseded |
 | v12 | v9 + 3 bounded retry stubs in `setDscEnable` (DPCD 0x160 read + writes, 40×5 ms) | **0/1 — 18:38 cold boot lost 152 + 花屏** | reverted |
+| v13 | v9 + 16-byte DSC caps read retry (0x140055eef, 20×10 ms) | **0/1 — 21:16:43 cold boot lost 152** | reverted |
+| v14 | v9 + stall-free 4-attempt retry of the same block | **hard freeze at apply** (nvlddmkm id=14 21:25:10) | reverted; do not use |
+| v15 | v9 + HBR2 cap (4 edits: 2× skip 0x32a in rate-list funclets, 2× decode 0x1e→0x21c) | apply: 17:42 broke the list (270 modes), 18:05 re-apply OK; **no cold boot yet** | **installed candidate** |
 
 **So the retry idea was wrong** — the read is not failing. The gate is upstream
 (`assessLink`) and the capability value itself; that is what v7/v8/v9 target.
@@ -274,7 +276,7 @@ through to the forced `mov eax,3` regardless of the read result.
 Cold boot at 13:45:09 (after a shutdown) with v9: 152 Hz present, 378 modes, 4K modes 6.
 Second boot at 14:34:34 (after a Start-menu restart at 14:21): 152 Hz present again.
 
-### v10 — retry the DPCD 0x160 DSC-enable AUX ops
+### v10–v12 — retry the DPCD 0x160 DSC-enable AUX ops (all reverted)
 
 The 12-19 16:21:34 boot had 152 in the mode list and `current=152`, but the external
 screen stayed black until Win+P was cycled. Reading: the first DSC enable at boot can
@@ -343,8 +345,9 @@ power-cycle; the cold boot may lose the DSC modes. No `testsigning`, no watermar
 powershell -ExecutionPolicy Bypass -File tools\force-mode.ps1 -List
 ```
 
-The 4K row must list `50, 59, 60, 100, 120, 152`. Boot-by-boot results (v2..v9, with
-what changed between them): [`docs/BOOT-HISTORY.md`](docs/BOOT-HISTORY.md).
+On a good boot the 4K row lists `50, 59, 60, 100, 120, 152`; on a failed cold boot it is only
+`50, 59, 60` (and the whole mode table shrinks to 375). Boot-by-boot results:
+[`docs/BOOT-HISTORY.md`](docs/BOOT-HISTORY.md).
 
 `tools/record-boot.ps1` logs the driver
 hash and whether 152 Hz was present into `boot-history.log` (repo root, gitignored). It is
@@ -370,8 +373,8 @@ moves the failure from "152 missing" to "152 set but the screen is dark".
 - **`testsigning` watermark** on the desktop — the patched file is self-signed.
 - **v3 hard-freezes the system on display-mode switches** (nvlddmkm id=14 → no bugcheck,
   no dump). Do not use it.
-- **Cold boot loses the DSC modes** on **stock** 610.88; power-cycling the monitor (or
-  re-plugging the DP cable) restores 152 Hz.
+- **Cold boot loses the DSC modes** on **stock** 610.88 (and v9 also fails sometimes);
+  power-cycling the monitor (or re-plugging the DP cable) restores 152 Hz.
 - **Offsets are build-specific.** Any driver change invalidates them.
 - If Windows Update reinstalls the driver package, the patch is lost.
 
@@ -401,6 +404,8 @@ HKC G28XR), which confirms the root cause above and adds two pieces of data for 
 
 Patches and measurements: `nullmoth/nvidia-macos-driver` PR #804 and
 `docs/R7000-TU117-4K152-DSC-VBLANK.md` in the driver repo.
+Windows follow-up: v15 (HBR2 cap) is the candidate for the second finding — see
+`analysis/macos-port-2026-12-21.md` and `analysis/v15-isolation-2026-12-21.md`.
 
 ## Tooling
 
@@ -432,6 +437,8 @@ binaries/
   nvlddmkm.sys.610.88.v7         signed v7 (link-toggled gate NOP only), MD5 25959544…
   nvlddmkm.sys.610.88.v8         signed v8 (v7 + forced DSC capability), MD5 8ba1784f…
   nvlddmkm.sys.610.88.v9         signed v9 (v8 + AUX-failure branch NOP), MD5 f09bfb16…
+  nvlddmkm.sys.610.88.v10..v14   failed candidates, kept for reference (v14 = hard freeze, do not use)
+  nvlddmkm.sys.610.88.v15        signed v15 (v9 + HBR2 cap), MD5 5e63ccf3… — current candidate
   LocalDSCFix.cer                the code-signing certificate
   577-reference/
     nvlddmkm.sys.577.00.orig     original 577.00, MD5 09697fb0… (reference only)
@@ -479,7 +486,8 @@ v14 candidate (stall-free 4-attempt retry, 21:24): black-screen hard freeze at a
 
 2026-12-19 23:44:17: testsigning went missing from BCD -> v9 refused (Kernel-PnP 219 0xC0000428, CM_PROB_UNSIGNED_DRIVER 52).
 Recovered 23:50: bcdedit /set testsigning on (Yes; next boot), restored original 610.88 (412CB552…) to DriverStore ->
-device Status OK, 3840x2160@60, 375 modes. Current state: ORIGINAL 610.88 driver, testsigning=Yes pending reboot.
+device Status OK. (Superseded: v15 was installed 2026-12-21 18:05 — see Current configuration.)
 
 2026-12-21 17:42 v15 candidate (v9 + HBR2 cap, 4 edits): after install the mode list fell to 270 modes / no 4K,
-display 2560x1440@60 -> reverted to stock 610.88 at 17:44 (3840x2160@152 back, 378 modes). v15 discarded.
+display 2560x1440@60 -> reverted to stock 610.88 at 17:44. Re-tested 18:00–18:05 (all subsets + full re-apply OK),
+v15 re-installed 18:05 (5E63CCF3…), awaiting the cold-boot test — see Current configuration.

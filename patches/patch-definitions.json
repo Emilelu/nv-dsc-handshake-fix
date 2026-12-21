@@ -6,7 +6,7 @@
     "md5": "412cb552e064341dc5f43b2772563b89",
     "sha256_prefix": "c28fd719733f0af2e56d48ef0ef1abe6"
   },
-  "note": "Offsets are build-specific. File offset = RVA - 0x1000 + 0x800 for .text. apply_patch.py verifies MD5 and every original byte before writing. Top-level \"versions\" mirrors builds[\"32.0.16.1088\"][\"versions\"] (the 610.88 patch sets, v1..v9; current = v9). \"builds\" also carries the 577.00 reference sets (all failed).",
+  "note": "Offsets are build-specific. File offset = RVA - 0x1000 + 0x800 for .text. apply_patch.py verifies MD5 and every original byte before writing. Top-level \"versions\" mirrors builds[\"32.0.16.1088\"][\"versions\"] (v1..v15). \"builds\" also carries the 577.00 reference sets (all failed).",
   "versions": {
     "v1": [
       {
@@ -336,6 +336,98 @@
         "original": "4C8D8F44030000458B513C488D4C24484585D2744E85DB7E06C6012E48FFC1458B014183F80A7213B8CDCCCCCC41F7E0C1EA0380C230881148FFC1B8CDCCCCCCFFC341F7E04983C104C1EA038D049203C0442BC04180C03044880148FFC1413BDA72B2C601004C8D442448B904000000488D157A5BCA00E8C5A55301BA00007E0BB96E484498E8668A0800BA00007E0BB96E484440E8578A080032C0EB15",
         "patched": "C744243014000000488B07488B80B0010000488D4C244448894C2428488D4C244048894C2420C744244400000000C7442440000000004C8D87F803000041B910000000BA600000004889F9FF15783BDB0085C07415B910270000FF15B130DB00FF4C243075A230C0EB49EB32CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
         "description": "in-place retry stub replacing the 0x140055e80 16-byte DSC caps read failure-log block: on getDpcdData(0x60,16) failure, retry up to 20x with KeStallExecutionProcessor(10000)=10ms, re-setting rcx/rdx/r8/r9 + stack args each iteration; on success -> 0x140055f8d (parseDscCaps), after 20 tries -> xor al,al; jmp 0x140055fa2. Counter [rsp+0x30]."
+      }
+    ],
+    "v14": [
+      {
+        "name": "assessLink_force_dsc_read",
+        "rva": "0x31C96",
+        "file_offset": "0x31496",
+        "original": "0F8468040000",
+        "patched": "909090909090",
+        "description": "same as v7: NOP the link-toggled gate in assessLink"
+      },
+      {
+        "name": "getDSCSupport_bypass_read_failure",
+        "rva": "0x519C1",
+        "file_offset": "0x511C1",
+        "original": "7524",
+        "patched": "9090",
+        "description": "NOP the jne 0x519E7: the AUX-read failure branch. Without this the forced cap byte at 0x519C3 is only reached when the read succeeds; on a cold boot the read can fail while the sink is waking."
+      },
+      {
+        "name": "getDSCSupport_force_cap",
+        "rva": "0x519C3",
+        "file_offset": "0x511C3",
+        "original": "0FB6442440",
+        "patched": "B803000000",
+        "description": "same as v8: movzx eax,byte [rsp+0x40] -> mov eax,3 (force DSC bits)"
+      },
+      {
+        "name": "dscCapsRead_retry16_nostall",
+        "rva": "0x55eef",
+        "file_offset": "0x556ef",
+        "original": "4C8D8F44030000458B513C488D4C24484585D2744E85DB7E06C6012E48FFC1458B014183F80A7213B8CDCCCCCC41F7E0C1EA0380C230881148FFC1B8CDCCCCCCFFC341F7E04983C104C1EA038D049203C0442BC04180C03044880148FFC1413BDA72B2C601004C8D442448B904000000488D157A5BCA00E8C5A55301BA00007E0BB96E484498E8668A0800BA00007E0BB96E484440E8578A080032C0EB15",
+        "patched": "C744243004000000488B07488B80B0010000488D4C244448894C2428488D4C244048894C2420C744244400000000C7442440000000004C8D87F803000041B910000000BA600000004889F9FF15783BDB0085C0740AFF4C243075AD30C0EB54EB3DCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+        "description": "v14 = v9 + the same in-place block as v13 but stall-free: getDpcdData(0x60,16) retried up to 4 total attempts with no KeStall. Caused a black-screen hard freeze at apply (nvlddmkm id=14 at 21:25:10, same signature as v3); force-rebooted; reverted to v9. DO NOT USE."
+      }
+    ],
+    "v15": [
+      {
+        "name": "assessLink_force_dsc_read",
+        "rva": "0x31C96",
+        "file_offset": "0x31496",
+        "original": "0F8468040000",
+        "patched": "909090909090",
+        "description": "same as v7: NOP the link-toggled gate in assessLink"
+      },
+      {
+        "name": "getDSCSupport_bypass_read_failure",
+        "rva": "0x519C1",
+        "file_offset": "0x511C1",
+        "original": "7524",
+        "patched": "9090",
+        "description": "NOP the jne 0x519E7: the AUX-read failure branch. Without this the forced cap byte at 0x519C3 is only reached when the read succeeds; on a cold boot the read can fail while the sink is waking."
+      },
+      {
+        "name": "getDSCSupport_force_cap",
+        "rva": "0x519C3",
+        "file_offset": "0x511C3",
+        "original": "0FB6442440",
+        "patched": "B803000000",
+        "description": "same as v8: movzx eax,byte [rsp+0x40] -> mov eax,3 (force DSC bits)"
+      },
+      {
+        "name": "hbr2cap_funclet1_skip_0x32a",
+        "rva": "0x3bacb",
+        "file_offset": "0x3b2cb",
+        "original": "81FB2A030000",
+        "patched": "81FBFFFFFF7F",
+        "description": "v15 HBR2 cap: cmp ebx,0x32a -> cmp ebx,0x7fffffff (never insert 810)"
+      },
+      {
+        "name": "hbr2cap_funclet2_skip_0x32a",
+        "rva": "0x4b695",
+        "file_offset": "0x4ae95",
+        "original": "81FB2A030000",
+        "patched": "81FBFFFFFF7F",
+        "description": "v15 HBR2 cap: same skip of 0x32a in the second rate-list funclet"
+      },
+      {
+        "name": "hbr2cap_assessLink_0x1e_to_0x21c",
+        "rva": "0x31f19",
+        "file_offset": "0x31719",
+        "original": "B82A030000",
+        "patched": "B81C020000",
+        "description": "v15 HBR2 cap: assessLink DPCD 0x001 decode, 0x1e (HBR3) -> 0x21c (HBR2 540)"
+      },
+      {
+        "name": "hbr2cap_decoder2_0x1e_to_0x21c",
+        "rva": "0x2d9be",
+        "file_offset": "0x2d1be",
+        "original": "B82A030000",
+        "patched": "B81C020000",
+        "description": "v15 HBR2 cap: second DPCD-rate decoder, 0x1e -> 0x21c"
       }
     ]
   },
@@ -703,14 +795,72 @@
             "name": "dscCapsRead_retry16_nostall",
             "rva": "0x55eef",
             "file_offset": "0x556ef",
-            "original": "",
-            "patched": "",
-            "description": "v14: same block as v13 but stall-free: getDpcdData(0x60,16) retried up to 4 total attempts with no KeStall; caused hard freeze at apply; reverted."
+            "original": "4C8D8F44030000458B513C488D4C24484585D2744E85DB7E06C6012E48FFC1458B014183F80A7213B8CDCCCCCC41F7E0C1EA0380C230881148FFC1B8CDCCCCCCFFC341F7E04983C104C1EA038D049203C0442BC04180C03044880148FFC1413BDA72B2C601004C8D442448B904000000488D157A5BCA00E8C5A55301BA00007E0BB96E484498E8668A0800BA00007E0BB96E484440E8578A080032C0EB15",
+            "patched": "C744243004000000488B07488B80B0010000488D4C244448894C2428488D4C244048894C2420C744244400000000C7442440000000004C8D87F803000041B910000000BA600000004889F9FF15783BDB0085C0740AFF4C243075AD30C0EB54EB3DCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+            "description": "v14 = v9 + the same in-place block as v13 but stall-free: getDpcdData(0x60,16) retried up to 4 total attempts with no KeStall. Caused a black-screen hard freeze at apply (nvlddmkm id=14 at 21:25:10, same signature as v3); force-rebooted; reverted to v9. DO NOT USE."
+          }
+        ],
+        "v15": [
+          {
+            "name": "assessLink_force_dsc_read",
+            "rva": "0x31C96",
+            "file_offset": "0x31496",
+            "original": "0F8468040000",
+            "patched": "909090909090",
+            "description": "same as v7: NOP the link-toggled gate in assessLink"
+          },
+          {
+            "name": "getDSCSupport_bypass_read_failure",
+            "rva": "0x519C1",
+            "file_offset": "0x511C1",
+            "original": "7524",
+            "patched": "9090",
+            "description": "NOP the jne 0x519E7: the AUX-read failure branch. Without this the forced cap byte at 0x519C3 is only reached when the read succeeds; on a cold boot the read can fail while the sink is waking."
+          },
+          {
+            "name": "getDSCSupport_force_cap",
+            "rva": "0x519C3",
+            "file_offset": "0x511C3",
+            "original": "0FB6442440",
+            "patched": "B803000000",
+            "description": "same as v8: movzx eax,byte [rsp+0x40] -> mov eax,3 (force DSC bits)"
+          },
+          {
+            "name": "hbr2cap_funclet1_skip_0x32a",
+            "rva": "0x3bacb",
+            "file_offset": "0x3b2cb",
+            "original": "81FB2A030000",
+            "patched": "81FBFFFFFF7F",
+            "description": "v15 HBR2 cap: cmp ebx,0x32a -> cmp ebx,0x7fffffff (never insert 810)"
+          },
+          {
+            "name": "hbr2cap_funclet2_skip_0x32a",
+            "rva": "0x4b695",
+            "file_offset": "0x4ae95",
+            "original": "81FB2A030000",
+            "patched": "81FBFFFFFF7F",
+            "description": "v15 HBR2 cap: same skip of 0x32a in the second rate-list funclet"
+          },
+          {
+            "name": "hbr2cap_assessLink_0x1e_to_0x21c",
+            "rva": "0x31f19",
+            "file_offset": "0x31719",
+            "original": "B82A030000",
+            "patched": "B81C020000",
+            "description": "v15 HBR2 cap: assessLink DPCD 0x001 decode, 0x1e (HBR3) -> 0x21c (HBR2 540)"
+          },
+          {
+            "name": "hbr2cap_decoder2_0x1e_to_0x21c",
+            "rva": "0x2d9be",
+            "file_offset": "0x2d1be",
+            "original": "B82A030000",
+            "patched": "B81C020000",
+            "description": "v15 HBR2 cap: second DPCD-rate decoder, 0x1e -> 0x21c"
           }
         ]
       },
       "marketing_version": "610.88",
-      "status": "CURRENT: stock 610.88 (412CB552…) restored 2026-12-21 17:44 after v15 (v9 + HBR2 cap) broke the mode list at apply (270 modes, 4K gone, display fell to 2560x1440@60). v15 was not cold-boot tested. Note: 2026-12-21 17:26 boot on stock driver: 152=YES (warm monitor). v9 7/9; v10-v15 all failed. text previous: v9 was 7/8 at 12-19 23:08 (152 gone), then 23:45 boot was the testsigning-off incident (recorded as v9 7/9).",
+      "status": "CURRENT (2026-12-21 18:06): v15 installed (v9 + HBR2 cap, signed 5E63CCF3...) awaiting cold-boot test. HISTORY: stock 610.88 = 412CB552. v15 first apply 17:42 showed 270 modes/4K gone/2560x1440@60 -> reverted to stock 17:44; the 270-mode break did NOT reproduce at 18:00 (v15a-f subsets all OK) nor 18:05 (full v15 re-apply 378 modes/4K6/152). v9: 7/9 (black screen 16:21:34; 23:08:12 lost 152; 23:45 testsigning-off incident counted fail). v10-v14 failed/reverted: v12 18:38 lost 152, v13 21:16 lost 152, v14 21:24 hard freeze at apply. 2026-12-21 17:26 boot on stock: 152=YES (warm monitor).",
       "expected_hashes": {
         "original": "412cb552e064341dc5f43b2772563b89",
         "v7_unsigned": "ac6758df8410bcdace9e911f823e14f8",

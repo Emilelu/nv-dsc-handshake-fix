@@ -8,3 +8,7 @@ drs-backup/
 # runtime logs
 tools/force-mode.log
 boot-history.log
+
+# generated machine state (local only)
+display-info.txt
+soft-replug2.txt

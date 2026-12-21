@@ -1,4 +1,4 @@
-# Boot history (2026-12-18)
+# Boot history (2026-12-18 → 2026-12-21)
 
 Boot events from the Windows System log (`Microsoft-Windows-Kernel-General`, id 12).
 "152" = whether `3840x2160 Hz options` contained 100/120/152 after the boot (from
@@ -27,7 +27,7 @@ Counts:
 |---|---|
 | v7 | 1 / 2 |
 | v8 | 2 / 3 |
-| v9 | 6 / 6 (so far) — mode list only; see the 12-19 16:21:34 black-screen note |
+| v9 | 7 / 9 — mode list only; see the 12-19 16:21:34 black-screen note and the 23:08:12 failure below |
 
 Why the 12:49 (v8) boot failed: v8's forced capability byte only ran when the DPCD 0x60
 AUX read succeeded (`0x519c3` on the success path). After the overnight power-off the
@@ -47,8 +47,8 @@ failure path and the override never ran — v9 NOPs that branch (`0x1400519c1`).
   yet. `setDeviceDscState` callers treat a false return as non-fatal — after the call they
   only `call 0x140071b30` and continue (`0x14003de1a`, `0x14003ea6e`, `0x14004c41a`,
   `0x14004cf3e`).
-- The mode-list gate is fixed (6/6); this is the second half of the problem: the first
-  DSC enable at boot can fail silently.
+- (At the time this looked like the second half of the problem; the 23:08:12 boot later showed the
+  mode-list gate was not fixed either — v9 is 7/9.)
 
 ## 2026-12-19 17:02 — v10 applied
 
@@ -80,7 +80,8 @@ failure path and the override never ran — v9 NOPs that branch (`0x1400519c1`).
 - Also seen: two active displays (DISPLAY3/4) because the user plugged an HDMI cable into another port of the same monitor. DISPLAY3 (DP) showed 4K=[50,59,60], DISPLAY4 (HDMI) 4K=12 modes up to 120 (no 152).
 - User reported occasional screen corruption (花屏) and asked for a revert.
 - 18:45: device re-enable with signed v9 (F09BFB16) → 378 modes, 4K=[50,59,60,100,120,152], current=152.
-- Conclusion: the v10-v12 retry stubs did NOT help (v12 0/1) and may have caused artifacts — reverted to v9 (6/6 list samples).
+- Conclusion: the v10-v12 retry stubs did NOT help (v12 0/1); reverted to v9. (Whether v12 caused the loss
+  or it was the same intermittent as v9's 23:08:12 failure is not settled.)
 
 ### 18:46 — HDMI unplugged + monitor power cycle (same boot 18:38:51, v9 after revert)
 
@@ -108,10 +109,8 @@ To isolate: (a) on v9, plug HDMI back -> see if 152 disappears / artifacts retur
 
 - v9 + HDMI reconnected: DISPLAY7 (DP) 378 modes, 4K=[50,59,60,100,120,152], current=152;
   DISPLAY8 (HDMI) 4K up to 120. No artifacts so far (user report).
-- So the 18:38:51 v12 cold boot losing 152 was NOT caused by the HDMI dual-input state —
-  the HDMI state was common to both. Attribution now points at v12's setDscEnable retry stubs
-  (or the 40x5 ms busy-wait stalls) as the likely cause of both the missing 152 and the
-  artifacts.
+- So the HDMI dual-input state did not by itself lose 152. Attribution of the 18:38:51 loss is
+  NOT settled: v9 failed the same way at 23:08:12, so v12's retry stubs may not be the cause.
 
 ## 2026-12-19 19:48 — v13 candidate applied (user approved one cold-boot test)
 
