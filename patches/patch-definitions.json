@@ -710,7 +710,7 @@
         ]
       },
       "marketing_version": "610.88",
-      "status": "CURRENT: v9 (F09BFB16) — but v9 just failed a cold boot (23:08:12 -> 152=NO), v9 now 7/8 (87.5%): the 6/6 streak was luck, v9 is NOT a 100% fix. v10-v14 all failed candidates. v9 record: 7/8 boots 152, one (16:21:34) black screen until Win+P.",
+      "status": "CURRENT: stock 610.88 (412CB552…) restored 2026-12-21 17:44 after v15 (v9 + HBR2 cap) broke the mode list at apply (270 modes, 4K gone, display fell to 2560x1440@60). v15 was not cold-boot tested. Note: 2026-12-21 17:26 boot on stock driver: 152=YES (warm monitor). v9 7/9; v10-v15 all failed. text previous: v9 was 7/8 at 12-19 23:08 (152 gone), then 23:45 boot was the testsigning-off incident (recorded as v9 7/9).",
       "expected_hashes": {
         "original": "412cb552e064341dc5f43b2772563b89",
         "v7_unsigned": "ac6758df8410bcdace9e911f823e14f8",
@@ -728,7 +728,9 @@
         "v13_unsigned": "9120f3e07eef01588c869e0ac890bfba",
         "v13_signed": "111959062befdc0eaed049a5c417be47",
         "v14_unsigned": "242862f70445427c37c5e54b6c4c1f4c",
-        "v14_signed": "dba96ca2a99531b788cc6d1e537b49e2"
+        "v14_signed": "dba96ca2a99531b788cc6d1e537b49e2",
+        "v15_unsigned": "a7c435a52371871da91c51f52423b27b",
+        "v15_signed": "5e63ccf336d87410c68562a656ec73a1"
       },
       "hash_note": "Signing changes the file hash, so the patched-but-unsigned and signed hashes differ. apply_patch.py output for v3 is f086ea92…; after signtool it becomes a519f91a…"
     },

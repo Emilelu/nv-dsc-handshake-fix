@@ -480,3 +480,6 @@ v14 candidate (stall-free 4-attempt retry, 21:24): black-screen hard freeze at a
 2026-12-19 23:44:17: testsigning went missing from BCD -> v9 refused (Kernel-PnP 219 0xC0000428, CM_PROB_UNSIGNED_DRIVER 52).
 Recovered 23:50: bcdedit /set testsigning on (Yes; next boot), restored original 610.88 (412CB552…) to DriverStore ->
 device Status OK, 3840x2160@60, 375 modes. Current state: ORIGINAL 610.88 driver, testsigning=Yes pending reboot.
+
+2026-12-21 17:42 v15 candidate (v9 + HBR2 cap, 4 edits): after install the mode list fell to 270 modes / no 4K,
+display 2560x1440@60 -> reverted to stock 610.88 at 17:44 (3840x2160@152 back, 378 modes). v15 discarded.

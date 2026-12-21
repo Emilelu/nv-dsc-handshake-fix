@@ -152,3 +152,15 @@ To isolate: (a) on v9, plug HDMI back -> see if 152 disappears / artifacts retur
   Device Status OK；显示恢复 3840x2160@60、375 modes（原版驱动，无 152，属正常）。
 - 当前：原版驱动状态正常，testsigning=Yes（待下次重启生效）。
 - 追查 testsigning 为何消失：Setup/servicing 日志 23:40–23:45 无更新记录；Service Control Manager 23:44:30 有 "luafv ... This driver has been blocked from loading"；无明确来源。已重新设 testsigning=Yes（bcdedit 确认）。
+
+## 2026-12-21 17:42–17:44 — v15 candidate (v9 + HBR2 cap): 装完显示掉到 2560x1440@60、4K 模式全没 → 立刻回退原版
+
+- 17:42 应用 v15（5E63CCF3…）= v9 + 4 处 HBR2 cap 编辑（两段 rate-list funclet 的 0x32a 插入用
+  cmp 0x7fffffff 跳过；assessLink 0x140031f19 与 0x14002d9be 的 0x1e→0x32a 改成 →0x21c）。
+- disable/enable 后：`DISPLAY6 current=3840x2160@60 | total modes=270 | 4K modes=0`，
+  Win32_VideoController 显示 2560x1440@60 —— 模式表从 378 掉到 270，4K 模式消失。
+- 17:44 立刻回退原版 610.88（412CB552…）→ `DISPLAY11 current=3840x2160@152 | 378 modes | 4K 6 options`，
+  WMI 显示 3840x2160@152。恢复。
+- 备注：17:27:45 那次启动（原版 412CB552）记录是 `152=YES、4K=[50,59,60,100,120,152]`（stock 1/1）——
+  说明显示器"热"的时候原版也能列 152。
+- 结论：这组 HBR2 cap 改法过头，把模式枚举弄坏了；v15 作废。
