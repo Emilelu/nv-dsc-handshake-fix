@@ -51,7 +51,7 @@ Cold-boot history on this line (152 Hz present after power-on, no cable re-plug)
 | v7 | 1 / 2 |
 | v8 | 2 / 3 (failed at 12:49 after an overnight power-off) |
 | **v9** | **7 / 9** — 152 in the mode list; 12-19 16:21:34: screen black until Win+P; 23:08:12: lost 152 |
-| stock | 1 / 1 (12-21 17:26, monitor already warm) |
+| stock | 1 / 2 (12-21 17:26 YES; 12-22 15:01 lost 152, re-enable restored) |
 
 **The samples are small.** Treat v9 as a candidate, not as proof of 100%.
 

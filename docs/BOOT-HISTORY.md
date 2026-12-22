@@ -178,3 +178,9 @@ To isolate: (a) on v9, plug HDMI back -> see if 152 disappears / artifacts retur
   So the 17:42 break was not a transient — the HBR2 cap makes a cold-boot enumeration drop all 4K modes.
 - 03:14 revert to stock 610.88 (412CB552…) via device disable/enable -> `DISPLAY6 current=3840x2160@152 | 378 modes | 4K 6 options`; recovered.
 - v15 = 1/2 (the 18:05 in-place apply was OK; the first cold boot failed). v15 discarded.
+
+## 2026-12-22 15:01:22 — stock 610.88 cold boot loses 152 too (stock 1/2) → re-enable restores
+
+- boot 15:01:22 on stock 412CB552 (after the 03:14 revert): record 15:02:33 `current=3840x2160@60 | 4K=[50,59,60] | 152=NO`.
+- 15:14 device disable/enable (same stock file) -> `DISPLAY6 current=3840x2160@152 | 378 modes | 4K 6` (restored).
+- Stock sample now 1/2 — the original cold-boot failure is also just intermittent on stock.
