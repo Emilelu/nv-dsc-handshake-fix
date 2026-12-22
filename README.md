@@ -28,10 +28,9 @@ G-Sync   enabled (DRS database)
 Boot     testsigning = Yes (re-set 2026-12-19 23:50; effective since the next boot)
 ```
 
-**Latest state (2026-12-22 15:33):** v16 candidate installed (v9 + ONLY assessLink 0x140031f19
-0x1e→0x21c). Before that: v15 cold boot failed (03:12, 270 modes) → stock → 15:01 stock lost 152
-→ re-enable → v9 re-installed 15:15 (279 modes) → black until Win+P → monitor power cycle got
-152 back → v16 applied 15:33 → 378 modes / 4K 6 / 152. Awaiting the v16 cold boot.
+**Latest state (2026-12-22 19:09):** v16 candidate (v9 + ONLY assessLink 0x140031f19 0x1e→0x21c) cold
+booted 18:58:28 SUCCESS — 152, 378 modes, screen normal (v16 1/1 valid). The 16:35:34 boot was invalid
+(testsigning missing again → driver 0xC0000428 didn't load). More cold boots needed to confirm.
 
 **v9 history: 7 / 9** (was 7/8 at 12-19 23:08; the 23:45 boot was the testsigning-off
 incident). v9 is the last version that ever reached 152 on a cold boot; v10–v14 all failed

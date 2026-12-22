@@ -203,3 +203,15 @@ To isolate: (a) on v9, plug HDMI back -> see if 152 disappears / artifacts retur
 - 15:32 after monitor power cycle: DISPLAY17 external 3840x2160@152 / 378 modes / 4K 6 (internal DISPLAY16 2560x1440@165 also on after Win+P).
 - 15:33 installed v16 (signed 9F7B1DA6… = v9 + ONLY assessLink 0x140031f19 0x1e→0x21c; same bytes as v15b)
   -> after disable/enable: 378 modes / 4K 6 / 152 YES (DISPLAY26). Awaiting cold boot.
+
+## 2026-12-22 16:35:34 — 不是 v16 的失败：testsigning 又掉了 (0xC0000428)，驱动没加载
+
+- boot 16:34:27; Kernel-PnP 219 at 16:34:35: `\Driver\nvlddmkm failed to load ... Status: 0xC0000428`;
+  record 16:35:34 `current=2560x1440@64 | 4K=[n/a] | 152=NO | drv=9F7B1DA6` — driver never loaded (only internal panel).
+- Same testsigning-missing incident as 12-19 23:44. testsigning is Yes again now.
+- (18:58 boot that follows: see next)
+
+## 2026-12-22 18:58:28 — v16 cold boot SUCCESS (first valid sample): 152, 378 modes, screen normal
+
+- boot 18:58:28; record 18:59:36: `current=3840x2160@152 | 4K=[50,59,60,100,120,152] | 152=YES | drv=9F7B1DA6` (v16).
+- user: "这次启动正常". v16 = 1/1 valid cold boot so far (16:35 boot invalid: driver not loaded).
