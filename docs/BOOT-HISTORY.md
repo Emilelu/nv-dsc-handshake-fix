@@ -191,3 +191,9 @@ To isolate: (a) on v9, plug HDMI back -> see if 152 disappears / artifacts retur
 - After disable/enable: `total modes=279 | 4K modes=3 | Hz 50,59,60` — 152 did NOT come back on this cycle
   (two attempts + monitor PnP soft-replug). State is a degraded enum, not the usual 378/6.
 - v9 is in place (md5 F09BFB16…) — a cold boot is needed to see if v9's 7/9 behaviour returns 152.
+
+## 2026-12-22 15:15–15:31 — after v9 re-install: external screen black, Win+P several times lit it, 279-mode list persists
+
+- After the 15:15 v9 re-install + dis/enable the list was 279 modes/4K3; external screen was black; the user pressed Win+P several times -> lit.
+- 15:31 state: 2 displays — DISPLAY16 internal 2560x1440@165, DISPLAY17 external 3840x2160@60, 279 modes, 4K3, 152=NO.
+- Same "black until Win+P" pattern as the 12-19 16:21:34 boot (v9 known symptom). 152 still not in the list in this state.
