@@ -184,3 +184,10 @@ To isolate: (a) on v9, plug HDMI back -> see if 152 disappears / artifacts retur
 - boot 15:01:22 on stock 412CB552 (after the 03:14 revert): record 15:02:33 `current=3840x2160@60 | 4K=[50,59,60] | 152=NO`.
 - 15:14 device disable/enable (same stock file) -> `DISPLAY6 current=3840x2160@152 | 378 modes | 4K 6` (restored).
 - Stock sample now 1/2 — the original cold-boot failure is also just intermittent on stock.
+
+## 2026-12-22 15:15 — v9 reinstalled at user request ("在v9基础上继续研究")
+
+- After the 15:01 stock fail + 15:14 re-enable (152 back), applied v9 (F09BFB16…) via D path.
+- After disable/enable: `total modes=279 | 4K modes=3 | Hz 50,59,60` — 152 did NOT come back on this cycle
+  (two attempts + monitor PnP soft-replug). State is a degraded enum, not the usual 378/6.
+- v9 is in place (md5 F09BFB16…) — a cold boot is needed to see if v9's 7/9 behaviour returns 152.

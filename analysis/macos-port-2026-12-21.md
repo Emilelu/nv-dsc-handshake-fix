@@ -32,3 +32,19 @@ A Windows counterpart of the macOS fix = clamp external link to HBR2 (0x21c): e.
 0x1e→0x32a branch land on 0x21c, or clamp getMaxLinkRate's return.
 This is a candidate for the unresolved 16:21:34 symptom: "152 in list, current=152, screen
 black until Win+P" = enumeration passed, link training failed. (Hypothesis; no Windows log yet.)
+
+## Follow-up (2026-12-22): read PR #804 diff for the exact HBR2 cap
+
+The macOS patch (620-dsc-handshake-workaround.patch) caps ONLY a local in assessLink():
+    LinkConfiguration _maxLinkConfig = getMaxLinkConfig();
+    if (!main->isEDP() && _maxLinkConfig.peakRate > dp2LinkRate_5_40Gbps) {
+        _maxLinkConfig.peakRate = dp2LinkRate_5_40Gbps;
+        if (_maxLinkConfig.peakRatePossible > dp2LinkRate_5_40Gbps)
+            _maxLinkConfig.peakRatePossible = dp2LinkRate_5_40Gbps;
+    }
+i.e. it changes the assessLink-local max-link-config result (peakRate + peakRatePossible), NOT the
+global rate tables. It also adds 3x150ms retries at max link config in assessLink, and removes the
+NLT/FLT pre-try in train().
+=> Windows v15 (4 edits: 2 funclet skips + 2 decode rewrites) was far broader than the macOS cap
+   and killed all 4K modes on cold boot (270 modes). Next candidate (v16, not built): take v9 +
+   ONLY the assessLink decode edit P3 (0x140031f19: 0x1e -> 0x21c) — the closest mirror.
