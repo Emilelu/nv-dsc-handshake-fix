@@ -857,10 +857,44 @@
             "patched": "B81C020000",
             "description": "v15 HBR2 cap: second DPCD-rate decoder, 0x1e -> 0x21c"
           }
+        ],
+        "v16": [
+          {
+            "name": "assessLink_force_dsc_read",
+            "rva": "0x31C96",
+            "file_offset": "0x31496",
+            "original": "0F8468040000",
+            "patched": "909090909090",
+            "description": "same as v7: NOP the link-toggled gate in assessLink"
+          },
+          {
+            "name": "getDSCSupport_bypass_read_failure",
+            "rva": "0x519C1",
+            "file_offset": "0x511C1",
+            "original": "7524",
+            "patched": "9090",
+            "description": "NOP the jne 0x519E7: the AUX-read failure branch. Without this the forced cap byte at 0x519C3 is only reached when the read succeeds; on a cold boot the read can fail while the sink is waking."
+          },
+          {
+            "name": "getDSCSupport_force_cap",
+            "rva": "0x519C3",
+            "file_offset": "0x511C3",
+            "original": "0FB6442440",
+            "patched": "B803000000",
+            "description": "same as v8: movzx eax,byte [rsp+0x40] -> mov eax,3 (force DSC bits)"
+          },
+          {
+            "name": "hbr2cap_assessLink_0x1e_to_0x21c",
+            "rva": "0x31f19",
+            "file_offset": "0x31719",
+            "original": "B82A030000",
+            "patched": "B81C020000",
+            "description": "v16 = v9 + ONLY the assessLink DPCD 0x001 decode edge: 0x1e (HBR3) -> 0x21c (HBR2 540). The narrow mirror of the macOS PR #804 _maxLinkConfig.peakRate cap. Same bytes as the v15b isolation subset."
+          }
         ]
       },
       "marketing_version": "610.88",
-      "status": "CURRENT: stock 610.88 (412CB552…) restored 2026-12-22 03:14 after v15 cold boot 03:12:13 failed (270 modes, 4K modes 0, no 3840x2160 in list, current 60) -> the same 270-mode state as v15 first apply 17:42 on 12-21. v15: 1/2 (in-place apply OK; first cold boot failed). v9: 7/9; v10-v14 all failed; v15 discarded.",
+      "status": "CURRENT (2026-12-22 15:33): v16 installed (v9 + only assessLink 0x140031f19 0x1e->0x21c; signed 9F7B1DA6...) awaiting the cold-boot test. After install: 378 modes / 4K 6 / 152 YES. Before: 15:15 v9 re-install gave 279 modes/4K3 (152 NO); screen black until Win+P; monitor power cycle -> 152 back; then v16 applied 15:33. Prior: v15 cold boot 03:12:13 failed (270 modes, no 4K) -> reverted to stock 03:14; stock 15:01:22 lost 152 (stock 1/2) -> re-enable; v9 7/9; v10-v14 failed.",
       "expected_hashes": {
         "original": "412cb552e064341dc5f43b2772563b89",
         "v7_unsigned": "ac6758df8410bcdace9e911f823e14f8",
@@ -880,7 +914,9 @@
         "v14_unsigned": "242862f70445427c37c5e54b6c4c1f4c",
         "v14_signed": "dba96ca2a99531b788cc6d1e537b49e2",
         "v15_unsigned": "a7c435a52371871da91c51f52423b27b",
-        "v15_signed": "5e63ccf336d87410c68562a656ec73a1"
+        "v15_signed": "5e63ccf336d87410c68562a656ec73a1",
+        "v16_unsigned": "6873673d14c1c07ccac4487b72c53c4b",
+        "v16_signed": "9f7b1da631d131ebe5a656bb07696136"
       },
       "hash_note": "Signing changes the file hash, so the patched-but-unsigned and signed hashes differ. apply_patch.py output for v3 is f086ea92…; after signtool it becomes a519f91a…"
     },

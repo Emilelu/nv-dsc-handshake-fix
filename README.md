@@ -21,16 +21,17 @@ corrected 2026-12-15.)
 ## Current configuration
 
 ```
-Driver   610.88 (32.0.16.1088) ORIGINAL (412CB552…) — v15 cold boot 2026-12-22 03:12:13 failed
-         (270 modes, 4K gone), reverted to stock 03:14; 152 Hz reaches via re-enumerate
+Driver   610.88 (32.0.16.1088) + v16 candidate (v9 + only assessLink 0x140031f19 0x1e→0x21c, signed 9F7B1DA6…)
+         installed 2026-12-22 15:33, awaiting cold-boot test (378 modes / 4K 6 / 152)
 Display  3840x2160 @ 152 Hz, 32 bpp (378 modes, 4K 6 options) — after the 03:14 device re-enable
 G-Sync   enabled (DRS database)
 Boot     testsigning = Yes (re-set 2026-12-19 23:50; effective since the next boot)
 ```
 
-**Latest state (2026-12-22 03:14):** v15 cold-booted at 03:12:13 and FAILED — 270 modes, no 4K at
-all. Reverted to stock 610.88 (412CB552…) at 03:14; 152 Hz is back (378 modes / 4K 6). v15 is
-discarded. (Its 17:42 first-apply 270-mode break turned out to be the same thing, not a transient.)
+**Latest state (2026-12-22 15:33):** v16 candidate installed (v9 + ONLY assessLink 0x140031f19
+0x1e→0x21c). Before that: v15 cold boot failed (03:12, 270 modes) → stock → 15:01 stock lost 152
+→ re-enable → v9 re-installed 15:15 (279 modes) → black until Win+P → monitor power cycle got
+152 back → v16 applied 15:33 → 378 modes / 4K 6 / 152. Awaiting the v16 cold boot.
 
 **v9 history: 7 / 9** (was 7/8 at 12-19 23:08; the 23:45 boot was the testsigning-off
 incident). v9 is the last version that ever reached 152 on a cold boot; v10–v14 all failed

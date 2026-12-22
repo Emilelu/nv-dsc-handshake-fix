@@ -197,3 +197,9 @@ To isolate: (a) on v9, plug HDMI back -> see if 152 disappears / artifacts retur
 - After the 15:15 v9 re-install + dis/enable the list was 279 modes/4K3; external screen was black; the user pressed Win+P several times -> lit.
 - 15:31 state: 2 displays — DISPLAY16 internal 2560x1440@165, DISPLAY17 external 3840x2160@60, 279 modes, 4K3, 152=NO.
 - Same "black until Win+P" pattern as the 12-19 16:21:34 boot (v9 known symptom). 152 still not in the list in this state.
+
+## 2026-12-22 15:32–15:33 — monitor power cycle restored 152 (v9); v16 candidate installed
+
+- 15:32 after monitor power cycle: DISPLAY17 external 3840x2160@152 / 378 modes / 4K 6 (internal DISPLAY16 2560x1440@165 also on after Win+P).
+- 15:33 installed v16 (signed 9F7B1DA6… = v9 + ONLY assessLink 0x140031f19 0x1e→0x21c; same bytes as v15b)
+  -> after disable/enable: 378 modes / 4K 6 / 152 YES (DISPLAY26). Awaiting cold boot.
