@@ -928,7 +928,7 @@
         ]
       },
       "marketing_version": "610.88",
-      "status": "CURRENT (2026-12-22 19:09): v16 installed; cold boot 18:58:28 SUCCESS (152, 378 modes, screen normal) = 1/1 valid. 16:35:34 boot was invalid: testsigning missing again -> driver failed to load 0xC0000428 (not v16 failure). Previous: v15 cold boot 03:12 failed (270 modes/no 4K) -> stock; stock 15:01 lost 152 -> re-enable; v9 re-install 15:15 gave 279 modes; Win+P black-screen; monitor power cycle -> 152; v16 applied 15:33. Need more cold boots to confirm.",
+      "status": "CURRENT (2026-12-23 02:24): v16 installed. Valid cold boots 4 YES / 1 NO (18:59, 19:45, 00:25, 01:01 YES; 02:22 NO = external not enumerated at boot, monitor power cycle restored 152). 16:35 invalid (testsigning off). v16 is NOT 100%. v9 was 7/9 (77.8%); v16 4/5 valid (80%) - no clear improvement so far.",
       "expected_hashes": {
         "original": "412cb552e064341dc5f43b2772563b89",
         "v7_unsigned": "ac6758df8410bcdace9e911f823e14f8",

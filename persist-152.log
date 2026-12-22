@@ -1,0 +1,25 @@
+﻿2026-12-22T19:45:04.4858872+08:00 === apply start ===
+2026-12-22T19:45:04.8477288+08:00 drs differs: nvdrsdb0.bin
+2026-12-22T19:45:04.8702418+08:00 drs differs: nvdrsdb1.bin
+2026-12-22T19:45:04.8976888+08:00 drs restored from backup
+2026-12-22T19:45:06.7139229+08:00 already: DISPLAY1  current=3840x2160@152
+2026-12-22T19:45:06.7155540+08:00 === apply end ===
+2026-12-23T08:24:47.3919542+08:00 === apply start ===
+2026-12-23T08:24:47.6123853+08:00 drs differs: nvdrsdb0.bin
+2026-12-23T08:24:47.6330477+08:00 drs differs: nvdrsdb1.bin
+2026-12-23T08:24:47.6578480+08:00 drs restored from backup
+2026-12-23T08:24:49.9401634+08:00 already: DISPLAY1  current=3840x2160@152
+2026-12-23T08:24:49.9412201+08:00 === apply end ===
+2026-12-23T01:01:49.9402699+08:00 === apply start ===
+2026-12-23T01:01:50.2003331+08:00 drs differs: nvdrsdb1.bin
+2026-12-23T01:01:50.2003331+08:00 drs differs: nvdrssel.bin
+2026-12-23T01:01:50.2160800+08:00 drs restored from backup
+2026-12-23T01:01:52.7953713+08:00 already: DISPLAY3  current=3840x2160@152
+2026-12-23T01:01:52.7997360+08:00 === apply end ===
+2026-12-23T02:22:00.5907906+08:00 === apply start ===
+2026-12-23T02:22:00.8840055+08:00 drs differs: nvdrsdb0.bin
+2026-12-23T02:22:00.9027019+08:00 drs differs: nvdrsdb1.bin
+2026-12-23T02:22:00.9027019+08:00 drs differs: nvdrssel.bin
+2026-12-23T02:22:00.9233685+08:00 drs restored from backup
+2026-12-23T02:22:04.5766713+08:00 already: DISPLAY2  current=3840x2160@152
+2026-12-23T02:22:04.5777776+08:00 === apply end ===

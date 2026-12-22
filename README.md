@@ -28,9 +28,9 @@ G-Sync   enabled (DRS database)
 Boot     testsigning = Yes (re-set 2026-12-19 23:50; effective since the next boot)
 ```
 
-**Latest state (2026-12-22 19:09):** v16 candidate (v9 + ONLY assessLink 0x140031f19 0x1e→0x21c) cold
-booted 18:58:28 SUCCESS — 152, 378 modes, screen normal (v16 1/1 valid). The 16:35:34 boot was invalid
-(testsigning missing again → driver 0xC0000428 didn't load). More cold boots needed to confirm.
+**Latest state (2026-12-23 02:24):** v16 valid cold boots 4 YES / 1 NO (18:59, 19:45, 00:25, 01:01 YES;
+02:22 NO — external not enumerated at boot, monitor power cycle restored 152). 16:35 invalid (testsigning
+off). v16 is not 100%; v9 was 7/9, v16 4/5 valid — no clear improvement yet.
 
 **v9 history: 7 / 9** (was 7/8 at 12-19 23:08; the 23:45 boot was the testsigning-off
 incident). v9 is the last version that ever reached 152 on a cold boot; v10–v14 all failed

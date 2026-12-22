@@ -215,3 +215,16 @@ To isolate: (a) on v9, plug HDMI back -> see if 152 disappears / artifacts retur
 
 - boot 18:58:28; record 18:59:36: `current=3840x2160@152 | 4K=[50,59,60,100,120,152] | 152=YES | drv=9F7B1DA6` (v16).
 - user: "这次启动正常". v16 = 1/1 valid cold boot so far (16:35 boot invalid: driver not loaded).
+
+## 2026-12-22 19:45 – 2026-12-23 01:01 — v16: three more cold boots OK
+
+- 19:45:35 YES (152, 378), 00:25:19 YES, 01:01:56 YES — records all `current=3840x2160@152 | 4K=[50,59,60,100,120,152]`.
+- (User did not report anything special for these.)
+
+## 2026-12-23 02:21:28 — v16 cold boot lost the external display at boot; monitor power cycle restored 152
+
+- boot 02:21:28; record 02:22:40: `current=2560x1440@165 | 4K=[n/a] | 152=NO | drv=9F7B1DA6` — only the internal panel was active
+  (external not enumerated). User: 刚开机 60, 重开显示器才 152.
+- 02:24:40 after monitor power cycle: `DISPLAY1 current=3840x2160@152 | 378 modes | 4K 6` — restored.
+- v16 tally: valid boots 4 YES / 1 NO (18:59, 19:45, 00:25, 01:01 YES; 02:22 NO); the 16:35 record is invalid
+  (testsigning off, driver not loaded). Not 100% — same class of failure as v9's 23:08:12.
