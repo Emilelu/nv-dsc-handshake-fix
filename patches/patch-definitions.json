@@ -928,7 +928,7 @@
         ]
       },
       "marketing_version": "610.88",
-      "status": "CURRENT (2026-12-23 02:24): v16 installed. Valid cold boots 4 YES / 1 NO (18:59, 19:45, 00:25, 01:01 YES; 02:22 NO = external not enumerated at boot, monitor power cycle restored 152). 16:35 invalid (testsigning off). v16 is NOT 100%. v9 was 7/9 (77.8%); v16 4/5 valid (80%) - no clear improvement so far.",
+      "status": "CURRENT (2026-12-23 13:50): v16 installed; valid cold boots 5 YES / 1 NO (18:59, 19:45, 00:25, 01:01, 13:47 YES; 02:22 NO lost 152, monitor power cycle restored). 16:35 invalid (testsigning off). v16 = v9 + assessLink decode cap; no black-screen-until-Win+P observed since v16. Still not 100%.",
       "expected_hashes": {
         "original": "412cb552e064341dc5f43b2772563b89",
         "v7_unsigned": "ac6758df8410bcdace9e911f823e14f8",

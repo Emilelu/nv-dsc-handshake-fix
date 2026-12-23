@@ -228,3 +228,9 @@ To isolate: (a) on v9, plug HDMI back -> see if 152 disappears / artifacts retur
 - 02:24:40 after monitor power cycle: `DISPLAY1 current=3840x2160@152 | 378 modes | 4K 6` — restored.
 - v16 tally: valid boots 4 YES / 1 NO (18:59, 19:45, 00:25, 01:01 YES; 02:22 NO); the 16:35 record is invalid
   (testsigning off, driver not loaded). Not 100% — same class of failure as v9's 23:08:12.
+
+## 2026-12-23 13:47:34 — v16 cold boot OK again (152)
+
+- record: `current=3840x2160@152 | 4K=[50,59,60,100,120,152] | 152=YES | drv=9F7B1DA6` (uptime value negative: system clock was re-synced after boot).
+- user: 这次开机没丢.
+- v16 valid tally: 5 YES / 1 NO (18:59, 19:45, 00:25, 01:01, 13:47 YES; 02:22 NO). 16:35 invalid (testsigning off). = 83%.
