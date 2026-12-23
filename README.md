@@ -28,9 +28,9 @@ G-Sync   enabled (DRS database)
 Boot     testsigning = Yes (re-set 2026-12-19 23:50; effective since the next boot)
 ```
 
-**Latest state (2026-12-23 02:24):** v16 valid cold boots 4 YES / 1 NO (18:59, 19:45, 00:25, 01:01 YES;
-02:22 NO — external not enumerated at boot, monitor power cycle restored 152). 16:35 invalid (testsigning
-off). v16 is not 100%; v9 was 7/9, v16 4/5 valid — no clear improvement yet.
+**Latest state (2026-12-23 14:03):** v17 installed = v16 + assessLink extra-retry code cave (4 extra 150 ms reassess
+passes after the 4×40 ms loop; port of macOS PR #804's 3×150 ms max-link retry). v16 was 5 YES / 1 NO valid
+(13:47 OK). Awaiting the v17 cold boot.
 
 **v9 history: 7 / 9** (was 7/8 at 12-19 23:08; the 23:45 boot was the testsigning-off
 incident). v9 is the last version that ever reached 152 on a cold boot; v10–v14 all failed

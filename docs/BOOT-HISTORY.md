@@ -234,3 +234,10 @@ To isolate: (a) on v9, plug HDMI back -> see if 152 disappears / artifacts retur
 - record: `current=3840x2160@152 | 4K=[50,59,60,100,120,152] | 152=YES | drv=9F7B1DA6` (uptime value negative: system clock was re-synced after boot).
 - user: 这次开机没丢.
 - v16 valid tally: 5 YES / 1 NO (18:59, 19:45, 00:25, 01:01, 13:47 YES; 02:22 NO). 16:35 invalid (testsigning off). = 83%.
+
+## 2026-12-23 14:03 — v17 installed: v16 + assessLink extra-retry code cave (macOS PR804 port)
+
+- v17 = v16 + cave at 0x14003171c (loop exit) -> cave1 0x140cf3503 / cave2 0x140cf3487 (the two old CC runs).
+- Cave: if r13d (reassess loop counter) is 4..7 -> timer->sleep(150) (0x1400705b0, rcx=[rbx+0xa8], edx=150) then re-enter the loop at 0x1400313a0
+  with r13d unchanged -> 4 extra attempts; otherwise reload r11/rdi/r14/r15/r12 from the frame and continue at 0x140031741.
+- After install (disable/enable): 378 modes / 4K 6 / 152 OK. Awaiting cold boot.

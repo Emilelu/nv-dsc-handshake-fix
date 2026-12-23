@@ -463,6 +463,64 @@
         "patched": "B81C020000",
         "description": "v16 = v9 + ONLY the assessLink DPCD 0x001 decode edge: 0x1e (HBR3) -> 0x21c (HBR2 540). The narrow mirror of the macOS PR #804 _maxLinkConfig.peakRate cap. Same bytes as the v15b isolation subset."
       }
+    ],
+    "v17": [
+      {
+        "name": "assessLink_force_dsc_read",
+        "rva": "0x31C96",
+        "file_offset": "0x31496",
+        "original": "0F8468040000",
+        "patched": "909090909090",
+        "description": "same as v7: NOP the link-toggled gate in assessLink"
+      },
+      {
+        "name": "getDSCSupport_bypass_read_failure",
+        "rva": "0x519C1",
+        "file_offset": "0x511C1",
+        "original": "7524",
+        "patched": "9090",
+        "description": "NOP the jne 0x519E7: the AUX-read failure branch. Without this the forced cap byte at 0x519C3 is only reached when the read succeeds; on a cold boot the read can fail while the sink is waking."
+      },
+      {
+        "name": "getDSCSupport_force_cap",
+        "rva": "0x519C3",
+        "file_offset": "0x511C3",
+        "original": "0FB6442440",
+        "patched": "B803000000",
+        "description": "same as v8: movzx eax,byte [rsp+0x40] -> mov eax,3 (force DSC bits)"
+      },
+      {
+        "name": "hbr2cap_assessLink_0x1e_to_0x21c",
+        "rva": "0x31f19",
+        "file_offset": "0x31719",
+        "original": "B82A030000",
+        "patched": "B81C020000",
+        "description": "v16 = v9 + ONLY the assessLink DPCD 0x001 decode edge: 0x1e (HBR3) -> 0x21c (HBR2 540). The narrow mirror of the macOS PR #804 _maxLinkConfig.peakRate cap. Same bytes as the v15b isolation subset."
+      },
+      {
+        "name": "assessLink_retry_hook",
+        "rva": "0x3171c",
+        "file_offset": "0x30f1c",
+        "original": "440FB69D430100000FB6BD41010000440FB6B5400100004C8BBD30010000448BA520010000",
+        "patched": "E9E21DCC009090909090909090909090909090909090909090909090909090909090909090",
+        "description": "v17 code cave hook: at the loop exit (0x14003171c) jmp to cave1 + nops (the 5 reload instrs are re-done in cave2)"
+      },
+      {
+        "name": "assessLink_retry_cave1",
+        "rva": "0xcf3503",
+        "file_offset": "0xcf2d03",
+        "original": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+        "patched": "4183FD040F827AFFFFFF4183FD080F8370FFFFFF488B8BA8000000BA96000000E888D037FF4C8B7D28E96FDE33FFCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+        "description": "v17 cave1: if r13d<4 (came from the isDpcdOffline break / early) or r13d>=8 -> done; else timer->sleep(150) via 0x1400705b0(rcx=[rbx+0xa8], edx=150), r15=[rbp+0x28], jmp 0x1400313a0 (re-enter the reassess loop with r13d kept -> 4 extra attempts)"
+      },
+      {
+        "name": "assessLink_retry_cave2",
+        "rva": "0xcf3487",
+        "file_offset": "0xcf2c87",
+        "original": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+        "patched": "440FB69D430100000FB6BD41010000440FB6B5400100004C8BBD30010000448BA520010000E990E233FFCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+        "description": "v17 cave2 (done): reload r11d/edi/r14d/r15/r12d from [rbp+0x143/0x141/0x140/0x130/0x120], jmp 0x140031741 (original continuation)"
+      }
     ]
   },
   "builds": {
@@ -925,10 +983,68 @@
             "patched": "B81C020000",
             "description": "v16 = v9 + ONLY the assessLink DPCD 0x001 decode edge: 0x1e (HBR3) -> 0x21c (HBR2 540). The narrow mirror of the macOS PR #804 _maxLinkConfig.peakRate cap. Same bytes as the v15b isolation subset."
           }
+        ],
+        "v17": [
+          {
+            "name": "assessLink_force_dsc_read",
+            "rva": "0x31C96",
+            "file_offset": "0x31496",
+            "original": "0F8468040000",
+            "patched": "909090909090",
+            "description": "same as v7: NOP the link-toggled gate in assessLink"
+          },
+          {
+            "name": "getDSCSupport_bypass_read_failure",
+            "rva": "0x519C1",
+            "file_offset": "0x511C1",
+            "original": "7524",
+            "patched": "9090",
+            "description": "NOP the jne 0x519E7: the AUX-read failure branch. Without this the forced cap byte at 0x519C3 is only reached when the read succeeds; on a cold boot the read can fail while the sink is waking."
+          },
+          {
+            "name": "getDSCSupport_force_cap",
+            "rva": "0x519C3",
+            "file_offset": "0x511C3",
+            "original": "0FB6442440",
+            "patched": "B803000000",
+            "description": "same as v8: movzx eax,byte [rsp+0x40] -> mov eax,3 (force DSC bits)"
+          },
+          {
+            "name": "hbr2cap_assessLink_0x1e_to_0x21c",
+            "rva": "0x31f19",
+            "file_offset": "0x31719",
+            "original": "B82A030000",
+            "patched": "B81C020000",
+            "description": "v16 = v9 + ONLY the assessLink DPCD 0x001 decode edge: 0x1e (HBR3) -> 0x21c (HBR2 540). The narrow mirror of the macOS PR #804 _maxLinkConfig.peakRate cap. Same bytes as the v15b isolation subset."
+          },
+          {
+            "name": "assessLink_retry_hook",
+            "rva": "0x3171c",
+            "file_offset": "0x30f1c",
+            "original": "440FB69D430100000FB6BD41010000440FB6B5400100004C8BBD30010000448BA520010000",
+            "patched": "E9E21DCC009090909090909090909090909090909090909090909090909090909090909090",
+            "description": "v17 code cave hook: at the loop exit (0x14003171c) jmp to cave1 + nops (the 5 reload instrs are re-done in cave2)"
+          },
+          {
+            "name": "assessLink_retry_cave1",
+            "rva": "0xcf3503",
+            "file_offset": "0xcf2d03",
+            "original": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+            "patched": "4183FD040F827AFFFFFF4183FD080F8370FFFFFF488B8BA8000000BA96000000E888D037FF4C8B7D28E96FDE33FFCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+            "description": "v17 cave1: if r13d<4 (came from the isDpcdOffline break / early) or r13d>=8 -> done; else timer->sleep(150) via 0x1400705b0(rcx=[rbx+0xa8], edx=150), r15=[rbp+0x28], jmp 0x1400313a0 (re-enter the reassess loop with r13d kept -> 4 extra attempts)"
+          },
+          {
+            "name": "assessLink_retry_cave2",
+            "rva": "0xcf3487",
+            "file_offset": "0xcf2c87",
+            "original": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+            "patched": "440FB69D430100000FB6BD41010000440FB6B5400100004C8BBD30010000448BA520010000E990E233FFCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+            "description": "v17 cave2 (done): reload r11d/edi/r14d/r15/r12d from [rbp+0x143/0x141/0x140/0x130/0x120], jmp 0x140031741 (original continuation)"
+          }
         ]
       },
       "marketing_version": "610.88",
-      "status": "CURRENT (2026-12-23 13:50): v16 installed; valid cold boots 5 YES / 1 NO (18:59, 19:45, 00:25, 01:01, 13:47 YES; 02:22 NO lost 152, monitor power cycle restored). 16:35 invalid (testsigning off). v16 = v9 + assessLink decode cap; no black-screen-until-Win+P observed since v16. Still not 100%.",
+      "status": "CURRENT (2026-12-23 14:03): v17 installed = v16 + assessLink extra-retry code cave (macOS PR804 \"3x150ms at max link config\" port): after the 4-attempt reassess loop, up to 4 more loop passes with timer->sleep(150) (r13d 4->8), cave in the two CC runs 0x140cf3503/0x140cf3487. After install: 378 modes/4K6/152. Awaiting cold boot. Before: v16 5 YES / 1 NO valid (13:47 OK).",
       "expected_hashes": {
         "original": "412cb552e064341dc5f43b2772563b89",
         "v7_unsigned": "ac6758df8410bcdace9e911f823e14f8",
@@ -950,7 +1066,9 @@
         "v15_unsigned": "a7c435a52371871da91c51f52423b27b",
         "v15_signed": "5e63ccf336d87410c68562a656ec73a1",
         "v16_unsigned": "6873673d14c1c07ccac4487b72c53c4b",
-        "v16_signed": "9f7b1da631d131ebe5a656bb07696136"
+        "v16_signed": "9f7b1da631d131ebe5a656bb07696136",
+        "v17_unsigned": "bc7daf2089a81bc11fd4447ae8d39c7e",
+        "v17_signed": "73c3df5cad31f14d5d80fc0564eeed91"
       },
       "hash_note": "Signing changes the file hash, so the patched-but-unsigned and signed hashes differ. apply_patch.py output for v3 is f086ea92…; after signtool it becomes a519f91a…"
     },
