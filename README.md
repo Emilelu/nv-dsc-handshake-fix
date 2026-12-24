@@ -28,9 +28,9 @@ G-Sync   enabled (DRS database)
 Boot     testsigning = Yes (re-set 2026-12-19 23:50; effective since the next boot)
 ```
 
-**Latest state (2026-12-23 14:03):** v17 installed = v16 + assessLink extra-retry code cave (4 extra 150 ms reassess
-passes after the 4×40 ms loop; port of macOS PR #804's 3×150 ms max-link retry). v16 was 5 YES / 1 NO valid
-(13:47 OK). Awaiting the v17 cold boot.
+**Latest state (2026-12-24 17:53):** v17 cold booted 17:48:33 OK — 152, 378 modes (v17 valid 1/1). v17 = v16 +
+assessLink extra-retry code cave (4 extra 150 ms reassess passes; port of macOS PR #804's 3×150 ms max-link retry).
+More cold boots needed.
 
 **v9 history: 7 / 9** (was 7/8 at 12-19 23:08; the 23:45 boot was the testsigning-off
 incident). v9 is the last version that ever reached 152 on a cold boot; v10–v14 all failed

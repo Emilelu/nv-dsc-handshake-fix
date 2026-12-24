@@ -241,3 +241,8 @@ To isolate: (a) on v9, plug HDMI back -> see if 152 disappears / artifacts retur
 - Cave: if r13d (reassess loop counter) is 4..7 -> timer->sleep(150) (0x1400705b0, rcx=[rbx+0xa8], edx=150) then re-enter the loop at 0x1400313a0
   with r13d unchanged -> 4 extra attempts; otherwise reload r11/rdi/r14/r15/r12 from the frame and continue at 0x140031741.
 - After install (disable/enable): 378 modes / 4K 6 / 152 OK. Awaiting cold boot.
+
+## 2026-12-24 17:48:33 — v17 cold boot OK (first valid sample): 152, 378 modes
+
+- boot 17:48:33; record 17:49:43: `current=3840x2160@152 | 4K=[50,59,60,100,120,152] | 152=YES | drv=73C3DF5C` (v17).
+- user: 这次开机152还在. v17 valid tally: 1 YES / 0 NO. More boots needed.

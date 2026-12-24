@@ -1044,7 +1044,7 @@
         ]
       },
       "marketing_version": "610.88",
-      "status": "CURRENT (2026-12-23 14:03): v17 installed = v16 + assessLink extra-retry code cave (macOS PR804 \"3x150ms at max link config\" port): after the 4-attempt reassess loop, up to 4 more loop passes with timer->sleep(150) (r13d 4->8), cave in the two CC runs 0x140cf3503/0x140cf3487. After install: 378 modes/4K6/152. Awaiting cold boot. Before: v16 5 YES / 1 NO valid (13:47 OK).",
+      "status": "CURRENT (2026-12-24 17:53): v17 installed; cold boot 17:48:33 OK (152, 378 modes) = 1/1 valid. v16 was 5 YES / 1 NO valid (83%); v9 7/9; stock 1/2. v17 = v16 + assessLink extra-retry code cave (4x150ms). Need more boots.",
       "expected_hashes": {
         "original": "412cb552e064341dc5f43b2772563b89",
         "v7_unsigned": "ac6758df8410bcdace9e911f823e14f8",
