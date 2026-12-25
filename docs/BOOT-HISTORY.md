@@ -246,3 +246,8 @@ To isolate: (a) on v9, plug HDMI back -> see if 152 disappears / artifacts retur
 
 - boot 17:48:33; record 17:49:43: `current=3840x2160@152 | 4K=[50,59,60,100,120,152] | 152=YES | drv=73C3DF5C` (v17).
 - user: 这次开机152还在. v17 valid tally: 1 YES / 0 NO. More boots needed.
+
+## 2026-12-25 13:59:36 — v17 cold boot OK (2nd sample): 152, 378 modes
+
+- boot 13:59:36; record 14:00:52: `current=3840x2160@152 | 4K=[50,59,60,100,120,152] | 152=YES | drv=73C3DF5C` (v17).
+- user: 这次开机152也还在. v17 valid tally: 2 YES / 0 NO.
