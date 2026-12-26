@@ -44,3 +44,10 @@
 2026-12-25T14:00:12.1348241+08:00 drs restored from backup
 2026-12-25T14:00:14.4947872+08:00 already: DISPLAY1  current=3840x2160@152
 2026-12-25T14:00:14.4952953+08:00 === apply end ===
+2026-12-27T01:09:59.0284663+08:00 === apply start ===
+2026-12-27T01:09:59.2686265+08:00 drs differs: nvdrsdb0.bin
+2026-12-27T01:09:59.2825310+08:00 drs differs: nvdrsdb1.bin
+2026-12-27T01:09:59.2825310+08:00 drs differs: nvdrssel.bin
+2026-12-27T01:09:59.3129490+08:00 drs restored from backup
+2026-12-27T01:10:01.3715702+08:00 already: DISPLAY1  current=3840x2160@152
+2026-12-27T01:10:01.3715702+08:00 === apply end ===

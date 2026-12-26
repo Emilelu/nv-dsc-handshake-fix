@@ -28,7 +28,7 @@ G-Sync   enabled (DRS database)
 Boot     testsigning = Yes (re-set 2026-12-19 23:50; effective since the next boot)
 ```
 
-**Latest state (2026-12-25 15:07):** v17 cold boots 2/2 valid — 2026-12-24 17:48:33 and 2026-12-25 13:59:36 both 152, 378 modes.
+**Latest state (2026-12-27 01:31):** v17 cold boots 3/3 valid — 2026-12-24 17:48:33, 2026-12-25 13:59:36, 2026-12-27 01:09:07 all 152, 378 modes.
 v17 = v16 + assessLink extra-retry code cave (4 extra 150 ms reassess passes; port of macOS PR #804's 3×150 ms max-link retry).
 More cold boots needed.
 
