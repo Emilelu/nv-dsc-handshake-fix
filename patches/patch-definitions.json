@@ -1044,7 +1044,7 @@
         ]
       },
       "marketing_version": "610.88",
-      "status": "CURRENT (2026-12-27 17:46): v17 installed; cold boots 5/5 valid (2026-12-24 17:49:43, 2026-12-25 14:00:52, 2026-12-27 01:10:19, 17:25:57, 17:40:45; all 152/378). v16 was 5 YES / 1 NO valid; v9 7/9; stock 1/2. v17 = v16 + assessLink extra-retry code cave.",
+      "status": "CURRENT (2026-12-27 23:45): v17 installed; cold boots 7/7 valid (12-24 17:49:43, 12-25 14:00:52, 12-27 01:10:19, 17:25:57, 17:40:45, 21:34:07, 23:41:51; all 152/378). v16 was 5 YES / 1 NO valid; v9 7/9; stock 1/2. v17 = v16 + assessLink extra-retry code cave.",
       "expected_hashes": {
         "original": "412cb552e064341dc5f43b2772563b89",
         "v7_unsigned": "ac6758df8410bcdace9e911f823e14f8",

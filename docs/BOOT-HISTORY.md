@@ -262,3 +262,9 @@ To isolate: (a) on v9, plug HDMI back -> see if 152 disappears / artifacts retur
 - record 17:25:57 (uptime=166s, boot ~17:23:11): `current=3840x2160@152 | 4K=[50,59,60,100,120,152] | 152=YES | drv=73C3DF5C`.
 - boot 17:39:41; record 17:40:45: `current=3840x2160@152 | 4K=[50,59,60,100,120,152] | 152=YES | drv=73C3DF5C`.
 - user: 这次也过了. v17 valid tally: 5 YES / 0 NO (12-24 17:49:43, 12-25 14:00:52, 12-27 01:10:19, 17:25:57, 17:40:45).
+
+## 2026-12-27 21:34 / 23:41 — v17 two more restarts OK (samples 6 & 7): 152, 378 modes
+
+- record 21:34:07 (uptime=76s): `current=3840x2160@152 | 4K=[50,59,60,100,120,152] | 152=YES | drv=73C3DF5C`.
+- record 23:41:51 (uptime=68s; boot 23:40:43): same.
+- user: 这几个小时内又重启了两次，还在. v17 valid tally: 7 YES / 0 NO.
