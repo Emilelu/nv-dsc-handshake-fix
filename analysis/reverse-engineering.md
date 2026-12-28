@@ -1063,3 +1063,15 @@ user Win+P (23:12) -> force-mode still shows 3840x2160@60 / 375 modes / 4K [50,5
 - 无法再推进的同一条件（已连续 ≥3 轮）：现有静态证据与全事件日志都无法区分 12-28 19:56:29 实际命中的是哪道 gate；
   唯一可行的区分手段是装 v18-AB 做一次冷启动实验，但用户约束「100% 成功前不改 v17 驱动」要求先有证明 → 闭环。
 - 解锁条件：用户批准「装 610.v18ab.unsigned.sys（testsigning）做一次冷启动试验」，或提供带 DP trace 的启动日志。
+
+
+### Round 49 — v18log 诊断版：用户授权「做」，已装机等冷启动
+
+- 授权后构建并安装 610.v18log.sys（= 610.v17.unsigned + 两处“只记录”cave）:
+  gateB 0x14003f72b jb → caveB 0x140d312c5; gateA 0x140031513 jne → caveA 0x140d31309;
+  cave 调 RtlWriteRegistryValue(IAT 0x140e093e8) 写 HKLM\SOFTWARE\NvDscGateLog\GateB / GateA DWORD=1，然后原路 jmp。
+  unsigned md5 a11d91abe5a849c5ae8884baad0b1c8d; signed c07db3c787d8118b35f18414b2e547cb（Valid）。
+- 已 apply（apply-v18log.ps1, logs/apply-v18log.txt）：DriverStore 文件 md5 = C07D…（设备 Status OK）。
+  registry 键已建 GateA=0 GateB=0；tools/record-boot.ps1 已加 gateA/gateB 读出。
+- 读法：冷启动后看 boot-history 行尾 gateA= / gateB= 或读 HKLM\SOFTWARE\NvDscGateLog。
+  1=命中该门；都 0=两门都不是。详见 analysis/v18log-diagnostic.md。回退：610.v17.sys 拷回。
