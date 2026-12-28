@@ -1048,3 +1048,10 @@ user Win+P (23:12) -> force-mode still shows 3840x2160@60 / 375 modes / 4K [50,5
   2) 下一冷启动看 152/378 + boot-history；若成功成立（但 n=1 不能当 100% 证明）。
   3) 若要区分门：只能靠行为——A 生效只在 assessLink 循环；B 生效在 HPD 早期。无 trace，不可静态区分。
 - 当前仍保持 v17（未动）；本文件不是「100% 证明」，只是设计+风险记录。
+
+
+### Round 47 — 全事件日志窗口扫描：无新增线索
+
+- 12-28 19:56:00–19:58:30 扫描 147 个 enabled 日志（1776 条事件）；display/NVIDIA 相关命中仅 2 条：
+  19:56:51.661 Microsoft-Windows-Store id=8002（无关） + 19:57:11.767 Kernel-PnP 1010 HKM2800 surprise removed（已知）。
+- 无 nvlddmkm 事件、无 DXG 事件、无其它 driver trace → 冲突仍是「无法区分哪个 gate」。
