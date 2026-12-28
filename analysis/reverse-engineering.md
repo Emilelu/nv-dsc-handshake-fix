@@ -1011,3 +1011,17 @@ user Win+P (23:12) -> force-mode still shows 3840x2160@60 / 375 modes / 4K [50,5
   再 `getRevisionMajor`（slot 0x98=0x140026390）≥1 → jmp 0x14003f747（通过门），否则有界回 cave 重试。
 - B2（最短）：0x14003f72b → cave：sleep(150) → jmp 0x14003f747（不重读直接放行，靠下游再读）。
 - 未构建；要建需：jcc 目标 rel32 计算 + cave 字节 + 与 v17 共存（v18 = v17 + B）。
+
+
+### Round 44 — v18-B candidate 已构建 + unicorn 流控通过
+
+- 文件 `worklog/2026-12-21-c-workspace/binaries-variants/610.v18b.unsigned.sys` = 610.v17.unsigned + gate patch（未装机）：
+  - 0x14003f72b `0F820A170000` → `0F82941BCF00`（jb → cave 0x140d312c5）。
+  - cave @0x140d312c5 198B：4 个展开块，每块
+    `mov rcx,[rbx+0xa8]; mov edx,0x96; call 0x1400705b0; mov rcx,rdi; mov edx,1; xor r8d,r8d;
+     call 0x140026ba0; mov rcx,rdi; call 0x140026390; cmp eax,1; jae pass`，
+    末 `jmp 0x140040e3b`；pass: `jmp 0x14003f747`。
+- unicorn（worklog/tmp_v18b_flow_test.py，stub sleep/notifyHPD/getRev）：
+  第一发 getRev=1 → 直达 0x14003f747（sleep1/notify1）；fail twice→1 → 第3发成功（sleep3/notify3）；
+  fail 全 4 → 0x140040e3b（原 completed）。流控通过。
+- 备注：4 块展开=4×150ms 重读 caps（notifyHPD还会复用其内部 3 次 parse 重试）。仍未证明真实冷启动是否命中该 gate。
