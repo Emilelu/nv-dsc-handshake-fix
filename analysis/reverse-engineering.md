@@ -1035,3 +1035,16 @@ user Win+P (23:12) -> force-mode still shows 3840x2160@60 / 375 modes / 4K [50,5
   除已列两门外的条件是否能在冷启动成立，未判完。
 - nvlddmkm ETW provider 存在但只有 System log 的 11 条（最新 12-19，无 12-28 事件；DP_PRINTF 是 no-op）→ 没有可用的运行时 trace。
 - ⇒ 「12-28 实际走哪道门」仍只能靠下一轮冷启动实验，不能静态区分。
+
+
+### Round 46 — v18-AB 风险清单与下一轮试验方案（仍不改 v17）
+
+- v18-A 风险：把 isDpcdOffline 早退变 4×40ms+4×150ms 的重试轮 → 若长时间无 sink，最多 ~760ms 拖延；只在 assessLink 被调用（HPD long pulse）时。
+- v18-B 风险：4×[sleep150 + notifyHPD(true,false) + getRevisionMajor] 重读 caps；若一直失败走原 0x140040e3b（同原行为）。
+  调用 notifyHPD 会在 sub-frame 里再次 parseAndReadCaps（其自身 nativo 3 次 + 16 retry），时间会更长 ~数秒级（上限 4 次×150ms+ 内部）。
+  需在用户批准前不动。两 patch 字节互不重叠。
+- 试验方案（待用户点头才做）：
+  1) 由 610.v17.unsigned 重建 v18-AB (md5 b03ca240…)，走既有 apply 流程（testsigning）。
+  2) 下一冷启动看 152/378 + boot-history；若成功成立（但 n=1 不能当 100% 证明）。
+  3) 若要区分门：只能靠行为——A 生效只在 assessLink 循环；B 生效在 HPD 早期。无 trace，不可静态区分。
+- 当前仍保持 v17（未动）；本文件不是「100% 证明」，只是设计+风险记录。
