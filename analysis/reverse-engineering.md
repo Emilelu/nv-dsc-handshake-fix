@@ -986,3 +986,15 @@ user Win+P (23:12) -> force-mode still shows 3840x2160@60 / 375 modes / 4K [50,5
   之后 `cmp byte [rbx+0x50],0; mov edi,3; while(edi){ call [vtable+0x488]; dec edi; cmp ...; jne }` → 3 次 parseAndReadCaps 重试（无 sleep）。
   `mov edi,3` @0x140026c28 = bf 03 00 00 00（若做“加次数”旋钮，改这里）。
 - 待：用 vtable 的 0x488 目标确认 parseAndReadCaps 里 revisionMajor=0 的失败块；gate 修法（A) 的 notifyHPD 调用点就在 0x140026ba0 可用。
+
+
+### Round 42 — parseAndReadCaps 的 revision=0 失败块确认（gate 的上游）
+
+- notifyHPD 的 [vtable+0x488] → 0x14002b350 → 首条 `call 0x140026cd0`（parseAndReadCaps 主体）。
+- 0x140026cd0 里：先读 DPCD 0x0e（TRAINING_AUX_RD_INTERVAL，判 extendedRxCaps），0x140026d6e 选 0x2200 或 0x0 做 16-retry burst read；
+  `0x140026d86 test eax,eax; 0x140026d88 je 0x140026d99`（成功继续）→ 失败块：
+  `0x140026d8a mov dword [rbx+0x1f0], esi`（esi=0 → revisionMajor=0）、`0x140026d90 mov byte [rbx+0x50], 1`（dpcdOffline=1）、
+  `0x140026d94 jmp 0x140027840`（epilogue）。
+- 与 Round 38 的 gate 对上：读失败→revisionMajor=0→isAtLeastVersion(1,0) false→0x14003f72b jb 0x140040e3b。
+- v18-B 可改点：0x140026d94 的 jmp（5B）或 0x140026d88 的 je；可做 retry cave（重试 0x140026d50 的读，或加 sleep），
+  但这条比 assessLink 门更早、更靠底层。
