@@ -935,3 +935,17 @@ user Win+P (23:12) -> force-mode still shows 3840x2160@60 / 375 modes / 4K [50,5
 - v17 原版: 0x140031513 jne 0x14003171c → cave1 0x140cf3503 → cmp r13d,4; jb → cave2 → jmp 0x140031741，r13d=0 —— 无重试确认。
 - v18 candidate: 0x140031513 jne 0x1400316f8 → sleep40 → 0x140031709 mov r15 → 0x14003170d eax=r13d; inc r13d; cmp eax,3; jb 0x1400313a0（走完 11 步, r13d=1）→ 进入下一轮；4 轮后 r13d=4 落 0x14003171c 进 v17 cave 4×150ms。
 - 补丁字节解码验证: `0x140031513 jne 0x1400316f8`（0F85DF010000）。
+
+
+### Round 38 — 上游还有一道 isAtLeastVersion(1,0) 早退门（候选，未证）
+
+- notifyLongPulseInternal 的 statusConnected 分支里、进入 populateAllDpConfigs 之前内联了 isAtLeastVersion(1,0)：
+  0x14003f700 call [rax+0x98]（getRevisionMajor）→ 0x14003f70d cmp eax,1 → 0x14003f710 ja 0x14003f747（继续）；
+  0x14003f722 call 再取 → 0x14003f728 cmp eax,1 → 0x14003f72b jb 0x140040e3b；
+  0x14003f734 call [rax+0xa0]（getRevisionMinor）→ 0x14003f747 继续。
+- 0x140040e3b 是 “completed” 尾部（经过 0x140040e3b→…→0x140040f19 直接收尾），绕过 populateAllDpConfigs / OUI /
+  EDID / assessLink 全部。若冷启动第一次 hal->notifyHPD(true) 的 parseAndReadCaps 全失败 → caps.revision=0 →
+  该门短路 → 无任何重试。notifyHPD 的 while(dpcdOffline && faultyRetries>0) 只 parseAndReadCaps 重试 3 次（无 sleep）。
+- ⇒ 除 v18-A 的 assessLink 循环门之外还有这道更早的候选门。两者都归于「冷启动 AUX 未就绪 → 首个门短路 →
+  无后续重试」的同一类；12-28 到底是哪道门，现有日志不能区分。
+- 下一步：给这道门设计可覆盖的修法；并在两门间找可静态区分的证据（或做能让两门都恢复的兜底）。
