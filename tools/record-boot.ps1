@@ -53,7 +53,9 @@ if ($driverHash -eq 'n/a') {
 }
 
 $has152 = if ($rates -match '(^|,)152(,|$)') { 'YES' } else { 'NO' }
-$line = "$ts | uptime=${uptime}s | current=$cur | 4K=[$rates] | 152=$has152 | drv=$driverHash"
+$gate = ''
+try { $g = Get-ItemProperty 'HKLM:\SOFTWARE\NvDscGateLog' -ErrorAction Stop; $gate = " | gateA=$($g.GateA) gateB=$($g.GateB)" } catch { }
+$line = "$ts | uptime=${uptime}s | current=$cur | 4K=[$rates] | 152=$has152 | drv=$driverHash$gate"
 
 Add-Content -Path $LogPath -Value $line -Encoding UTF8
 
