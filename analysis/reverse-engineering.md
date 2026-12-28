@@ -1025,3 +1025,13 @@ user Win+P (23:12) -> force-mode still shows 3840x2160@60 / 375 modes / 4K [50,5
   第一发 getRev=1 → 直达 0x14003f747（sleep1/notify1）；fail twice→1 → 第3发成功（sleep3/notify3）；
   fail 全 4 → 0x140040e3b（原 completed）。流控通过。
 - 备注：4 块展开=4×150ms 重读 caps（notifyHPD还会复用其内部 3 次 parse 重试）。仍未证明真实冷启动是否命中该 gate。
+
+
+### Round 45 — 门清点 + 事件追踪渠道确认（缺口仍未闭合）
+
+- 620 源 notifyLongPulseInternal 内到 completed 的 goto 只有一处（isAtLeastVersion，8378+72 行）；唯一 return 是 completed 之后的 unplug 分支。
+  notifyLongPulseHotplugSST 内无 return/goto → 门后必到 assessLink。
+- assessLink 另有若干早返回（bSkipAssessLinkForPCon、trainType==NO_LINK_TRAINING、main->getSorIndex()==DP_INVALID_SOR_INDEX 等），
+  除已列两门外的条件是否能在冷启动成立，未判完。
+- nvlddmkm ETW provider 存在但只有 System log 的 11 条（最新 12-19，无 12-28 事件；DP_PRINTF 是 no-op）→ 没有可用的运行时 trace。
+- ⇒ 「12-28 实际走哪道门」仍只能靠下一轮冷启动实验，不能静态区分。
