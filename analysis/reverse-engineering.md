@@ -895,3 +895,35 @@ boot 23:08:12 with v9 (F09BFB16): record 23:09:19 = current 60, 4K=[50,59,60], 1
    suspect too (could be the same intermittent).
 Tried to restore: GPU disable/enable (23:11) -> still 60; monitor PnP soft-replug (23:11:59) -> still 60;
 user Win+P (23:12) -> force-mode still shows 3840x2160@60 / 375 modes / 4K [50,59,60].
+
+
+### Round 34 — 12-28 19:56:29 失败现场：PnP 时间线（实测）
+
+- 12-28 19:56:29 boot。19:56:40 内屏 SHP1574 的 DEVPKEY_Device_LastArrivalDate = 19:56:40（正常）。
+- 19:57:11.767 `Microsoft-Windows-Kernel-PnP/Device Management` id=1010 唯一 display 事件：
+  `Device DISPLAY\HKM2800\5&24484225&0&UID4352 has been surprise removed as it is reported as missing on the bus.`
+  19:57:12 HKM2800 DEVPKEY_Device_LastArrivalDate = 19:57:12 → 19:57:11 用户电源循环显示器（HPD 掉→回）。
+- 失败窗口 19:56:29–19:57:11（42 s）内无 Microsoft-Windows-Configuration-Change-Monitor 事件（好样本 12-27 23:41:09 有 id=1）→ 外屏没被配置。
+- v16 12-23 02:22 失败窗口：02:22:13→02:23:38 共 16 条 HKM2800 1010 surprise removal，~4 s 一次（HPD 抖）。
+- 其它渠道无料：DxgKrnl-Operational 窗口 0 条；DxgKrnl-Admin 空；setupapi.dev.log 无 HKM2800；LiveKernelReports 空。
+
+### Round 35 — v17 cave 静态缺口：isDpcdOffline 早退绕过重试
+
+- 0x1400313a0 循环头：call vtable+0x118 = hal->updateDPCDOffline()；0x140031501 call vtable+0x80 = hal->isDpcdOffline()；
+  0x140031511 test al,al；0x140031513 `0F85 03020000` jne 0x14003171c。
+- 0x14003171c 即 v17 cave 入口。此时 r13d 是本轮循环计数初值（0..3，未执行 0x14003170d 的 inc；初值 0 来源：0x140030d00 xor eax,eax → 0x140030d19 mov [rsp+0x70],eax → 0x140031097 mov r13d,[rsp+0x70]）
+  → cave1 的 `cmp r13d,4; jb cave2` 直接去 0x140031741 → 0 次额外重试。
+- v17 的 4×150ms 只覆盖「循环 4 次用尽后 r13d=4..7」的出口
+  （0x14003170d: eax=r13d; inc r13d; cmp eax,3; jb 0x1400313a0 → 4 次后落 0x14003171c）。
+- 第二缺口：0x1400316f4 `85c9` test ecx,ecx；0x1400316f6 `7449` je 0x140031741 ——
+  ecx=activeLinkConfig.lanes==0 的完全失败，直接 0x140031741，不经 cave。
+- ⇒ 冷启动时 AUX 未应答→dpcdOffline=true→第一轮 break，是 v17 cave 的盲区
+  （v17 只加长了“训练过但没到 max”的循环）。最可能解释 12-28 的外屏完全无信号。
+
+### Round 36 — v18 candidate（提案，未应用）
+
+- A：0x140031513 jne 目标 0x14003171c → 0x1400316f8（正常“失败轮”入口：sleep40 → mov r15 → eax=r13d; inc; cmp; jb loop）。
+  rva 0x31513，file 0x30D13，original `0F8503020000` → patched `0F85DF010000`（0x140031519+0x1DF=0x1400316F8）。
+  效果：离线早退算一次失败轮 → 4×40ms 后 r13d=4 → v17 cave 4×150ms → 总预算 760ms，同 v17 满额。
+- B（备用，未纳入）：0x1400316f6 `7449`→`7400`（落 0x1400316f8）把 lanes==0 完全失败也纳入重试。
+- 均未构建、未应用；先静态复核再 unicorn。
