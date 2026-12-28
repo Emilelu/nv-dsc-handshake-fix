@@ -927,3 +927,11 @@ user Win+P (23:12) -> force-mode still shows 3840x2160@60 / 375 modes / 4K [50,5
   效果：离线早退算一次失败轮 → 4×40ms 后 r13d=4 → v17 cave 4×150ms → 总预算 760ms，同 v17 满额。
 - B（备用，未纳入）：0x1400316f6 `7449`→`7400`（落 0x1400316f8）把 lanes==0 完全失败也纳入重试。
 - 均未构建、未应用；先静态复核再 unicorn。
+
+
+### Round 37 — v18 candidate unicorn 流控验证
+
+`worklog/tmp_v18_flow_test.py`（unicorn, 从 0x140031511 起, AL=1, r13d=0 模拟）:
+- v17 原版: 0x140031513 jne 0x14003171c → cave1 0x140cf3503 → cmp r13d,4; jb → cave2 → jmp 0x140031741，r13d=0 —— 无重试确认。
+- v18 candidate: 0x140031513 jne 0x1400316f8 → sleep40 → 0x140031709 mov r15 → 0x14003170d eax=r13d; inc r13d; cmp eax,3; jb 0x1400313a0（走完 11 步, r13d=1）→ 进入下一轮；4 轮后 r13d=4 落 0x14003171c 进 v17 cave 4×150ms。
+- 补丁字节解码验证: `0x140031513 jne 0x1400316f8`（0F85DF010000）。
