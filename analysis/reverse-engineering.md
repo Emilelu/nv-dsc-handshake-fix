@@ -1055,3 +1055,11 @@ user Win+P (23:12) -> force-mode still shows 3840x2160@60 / 375 modes / 4K [50,5
 - 12-28 19:56:00–19:58:30 扫描 147 个 enabled 日志（1776 条事件）；display/NVIDIA 相关命中仅 2 条：
   19:56:51.661 Microsoft-Windows-Store id=8002（无关） + 19:57:11.767 Kernel-PnP 1010 HKM2800 surprise removed（已知）。
 - 无 nvlddmkm 事件、无 DXG 事件、无其它 driver trace → 冲突仍是「无法区分哪个 gate」。
+
+
+### Round 48 — 阻塞点（静态证明的边界）
+
+- 已完成：两道候选 gate（assessLink 0x140031513；isAtLeastVersion 0x14003f72b）＋上游失败块（0x140026d8a）＋v18-A/B/AB 候选文件＋unicorn 流控；
+- 无法再推进的同一条件（已连续 ≥3 轮）：现有静态证据与全事件日志都无法区分 12-28 19:56:29 实际命中的是哪道 gate；
+  唯一可行的区分手段是装 v18-AB 做一次冷启动实验，但用户约束「100% 成功前不改 v17 驱动」要求先有证明 → 闭环。
+- 解锁条件：用户批准「装 610.v18ab.unsigned.sys（testsigning）做一次冷启动试验」，或提供带 DP trace 的启动日志。
