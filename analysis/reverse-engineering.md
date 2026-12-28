@@ -964,3 +964,15 @@ user Win+P (23:12) -> force-mode still shows 3840x2160@60 / 375 modes / 4K [50,5
   与 Round 35 的 assessLink 门并列；在 610 里两者都是「首个门短路 → 无任何重试」。
 - 修法候选（未定）: (A) 0x14003f72b 处改为跳 sleep-retry cave，重做 notifyHPD → 需保存状态/计数；
   (B) 把门改成 dpcdOffline 时继续（跳过 isAtLeastVersion）→ 后续流程自然会再读 EDID/assessLink，但无监控时有副作用风险。
+
+
+### Round 40 — isAtLeastVersion 门的可修点记录（未实施）
+
+- 门指令：0x14003f72b `0F82 0A170000` jb 0x140040e3b（6 B）。改这个 jcc 的 rel32 可转到新 cave。
+- 设计路线 (A) sleep-retry：cave 里 `timer->sleep(150)` → 重新调 hal->notifyHPD(true,false)（重新 parseAndReadCaps）
+  → 再判 getRevisionMajor()>=1 → 成功跳 0x14003f747，失败循环并计数（计数不能放 .text，需找可写 scratch）。
+  依赖：需要定位 DPCDHALImpl::notifyHPD 的 vtable slot / 或 parseAndReadCaps 的直址。
+- 设计路线 (B) 直接放行：把 0x14003f72b NOP（永不走）→ 默认 caps 全 0 也继续 populateAllDpConfigs / OUI / EDID / assessLink。
+  风险：真断线时也进入；caps 全 0 的下游分支未逐一审计。
+- 待办：找 610 里 DPCDHALImpl::notifyHPD / parseAndReadCaps 的实现（用 vtable 槽 0x98/0xa0 反推 vtable 表），
+  评估 (A) 所需 scratch 与两门都可覆盖的最小补丁。
