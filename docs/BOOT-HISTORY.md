@@ -276,6 +276,6 @@ To isolate: (a) on v9, plug HDMI back -> see if 152 disappears / artifacts retur
 
 ## 2026-12-28 19:56:29 — v17 cold boot FAILED: screen dark until monitor power cycle (first v17 failure)
 
-- boot 19:56:29; user: 这次冷启动重开显示器屏幕才亮. (No boot-history record: the nv-dsc-boot-record task was found DISABLED, last run 12-27 23:57:16 — re-enabled 20:02.)
+- boot 19:56:29; user: 这次冷启动重开显示器屏幕才亮（补充：黑的时候是**外屏完全无信号**）。(No boot-history record: the nv-dsc-boot-record task was found DISABLED, last run 12-27 23:57:16 — re-enabled 20:02.)
 - After monitor power cycle: `DISPLAY1 current=3840x2160@152 | 378 modes | 4K 6` (20:01:18).
 - v17 valid tally now **8 YES / 1 NO** (first failure). Same class as v9's 16:21:34 black-screen-until-Win+P / v16's 02:22.
