@@ -949,3 +949,18 @@ user Win+P (23:12) -> force-mode still shows 3840x2160@60 / 375 modes / 4K [50,5
 - ⇒ 除 v18-A 的 assessLink 循环门之外还有这道更早的候选门。两者都归于「冷启动 AUX 未就绪 → 首个门短路 →
   无后续重试」的同一类；12-28 到底是哪道门，现有日志不能区分。
 - 下一步：给这道门设计可覆盖的修法；并在两门间找可静态区分的证据（或做能让两门都恢复的兜底）。
+
+
+### Round 39 — isAtLeastVersion 门的入口唯一性 & 触发条件（静态）
+
+- 全 notifyLongPulseInternal 里到 “completed” 0x140040e3b 的**条件跳转只有一条**：0x14003f72b `jb 0x140040e3b`（isAtLeastVersion(1,0) 假）。
+  另两条 0x140040096 / 0x140040c7f 是无条件块尾 jmp，不是门。
+- 620 源：`DPCDHALImpl::parseAndReadCaps` 的 burst read 失败分支明写
+  `caps.revisionMajor = 0; dpcdOffline = true; return;`（dp_configcaps.cpp 210-221 行）；
+  于是 isAtLeastVersion(1,0)=false → goto completed → 完全跳过 populateAllDpConfigs / OUI / EDID / assessLink，
+  一行 HPD 处理也不做。`DPCDHALImpl::notifyHPD` 的 `while (dpcdOffline && faultyRetries>0) parseAndReadCaps()`
+  只补 3 次、无 sleep（620 源 1160-1170 行）。
+- 触发条件 = 冷启动第一次 notifyHPD 的 DPCD 0x0 (REV) burst read 连续失败（AUX 未就绪）。
+  与 Round 35 的 assessLink 门并列；在 610 里两者都是「首个门短路 → 无任何重试」。
+- 修法候选（未定）: (A) 0x14003f72b 处改为跳 sleep-retry cave，重做 notifyHPD → 需保存状态/计数；
+  (B) 把门改成 dpcdOffline 时继续（跳过 isAtLeastVersion）→ 后续流程自然会再读 EDID/assessLink，但无监控时有副作用风险。
