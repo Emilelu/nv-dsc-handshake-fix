@@ -28,7 +28,8 @@ G-Sync   enabled (DRS database)
 Boot     testsigning = Yes (re-set 2026-12-19 23:50; effective since the next boot)
 ```
 
-**Latest state (2026-12-27 23:45):** v17 cold boots 7/7 valid — 2026-12-24 17:49:43, 2026-12-25 14:00:52, 2026-12-27 01:10:19, 17:25:57, 17:40:45, 21:34:07, 23:41:51 all 152, 378 modes.
+**Latest state (2026-12-28 20:01):** v17 cold boots 8 YES / 1 NO valid. First v17 failure 2026-12-28 19:56:29: screen dark until monitor power cycle. Prior 8 OK (12-24 17:49:43 .. 12-27 23:58:04).
+nv-dsc-boot-record task was disabled -> re-enabled 20:02.
 v17 = v16 + assessLink extra-retry code cave (4 extra 150 ms reassess passes; port of macOS PR #804's 3×150 ms max-link retry).
 More cold boots needed.
 

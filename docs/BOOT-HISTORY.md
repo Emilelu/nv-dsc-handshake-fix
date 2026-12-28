@@ -268,3 +268,14 @@ To isolate: (a) on v9, plug HDMI back -> see if 152 disappears / artifacts retur
 - record 21:34:07 (uptime=76s): `current=3840x2160@152 | 4K=[50,59,60,100,120,152] | 152=YES | drv=73C3DF5C`.
 - record 23:41:51 (uptime=68s; boot 23:40:43): same.
 - user: 这几个小时内又重启了两次，还在. v17 valid tally: 7 YES / 0 NO.
+
+## 2026-12-27 23:58:04 — v17 cold boot OK (8th sample, auto record)
+
+- record 23:58:04 (uptime=65s): `current=3840x2160@152 | 4K=[50,59,60,100,120,152] | 152=YES | drv=73C3DF5C`.
+- v17 valid tally: 8 YES / 0 NO.
+
+## 2026-12-28 19:56:29 — v17 cold boot FAILED: screen dark until monitor power cycle (first v17 failure)
+
+- boot 19:56:29; user: 这次冷启动重开显示器屏幕才亮. (No boot-history record: the nv-dsc-boot-record task was found DISABLED, last run 12-27 23:57:16 — re-enabled 20:02.)
+- After monitor power cycle: `DISPLAY1 current=3840x2160@152 | 378 modes | 4K 6` (20:01:18).
+- v17 valid tally now **8 YES / 1 NO** (first failure). Same class as v9's 16:21:34 black-screen-until-Win+P / v16's 02:22.
