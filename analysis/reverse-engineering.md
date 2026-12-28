@@ -976,3 +976,13 @@ user Win+P (23:12) -> force-mode still shows 3840x2160@60 / 375 modes / 4K [50,5
   风险：真断线时也进入；caps 全 0 的下游分支未逐一审计。
 - 待办：找 610 里 DPCDHALImpl::notifyHPD / parseAndReadCaps 的实现（用 vtable 槽 0x98/0xa0 反推 vtable 表），
   评估 (A) 所需 scratch 与两门都可覆盖的最小补丁。
+
+
+### Round 41 — DPCDHAL vtable 定位成功；notifyHPD 的 3 次重试环
+
+- vtable 候选 0x140e47b80 验实：slot0x98→0x140026390 `mov eax,[rcx+0x1f0]; ret`(getRevisionMajor)、0xa0→0x1400263a0(getRevisionMinor)、
+  0x80→0x140026980 `movzx eax,[rcx+0x50]`(isDpcdOffline)、0x118→0x14002a850(updateDPCDOffline)、0x48→0x140026ba0 (DPCDHALImpl::notifyHPD)。
+- 0x140026ba0 notifyHPD 忠实复刻 620 源：status=false 读 DPCD_REV（16 retry）；status=true 且 !bSkipDPCDRead → call [vtable+0x488]=0x14002b350；
+  之后 `cmp byte [rbx+0x50],0; mov edi,3; while(edi){ call [vtable+0x488]; dec edi; cmp ...; jne }` → 3 次 parseAndReadCaps 重试（无 sleep）。
+  `mov edi,3` @0x140026c28 = bf 03 00 00 00（若做“加次数”旋钮，改这里）。
+- 待：用 vtable 的 0x488 目标确认 parseAndReadCaps 里 revisionMajor=0 的失败块；gate 修法（A) 的 notifyHPD 调用点就在 0x140026ba0 可用。
