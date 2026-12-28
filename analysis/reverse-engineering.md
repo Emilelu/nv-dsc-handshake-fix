@@ -998,3 +998,16 @@ user Win+P (23:12) -> force-mode still shows 3840x2160@60 / 375 modes / 4K [50,5
 - 与 Round 38 的 gate 对上：读失败→revisionMajor=0→isAtLeastVersion(1,0) false→0x14003f72b jb 0x140040e3b。
 - v18-B 可改点：0x140026d94 的 jmp（5B）或 0x140026d88 的 je；可做 retry cave（重试 0x140026d50 的读，或加 sleep），
   但这条比 assessLink 门更早、更靠底层。
+
+
+### Round 43 — v18-B（isAtLeastVersion 门）修法草图
+
+- 目标：把 0x14003f72b 的 `jb 0x140040e3b`（isAtLeastVersion(1,0) false）改成不直接落 completed。
+- 空间：.text 里 CC run 只有 v17 已占的两段（0x140cf3487 57B、0x140cf3503 61B）；另有 0x140d312c5 起 315B 零填充可用作 cave。
+- B1（sleep→重读 caps 再放行）：jcc rel32 → cave：
+  `mov rcx,[rbx+0xa8]; mov edx,0x96; call 0x1400705b0`（timer->sleep 150，v17 同款）；
+  `mov rcx,rdi; mov edx,1; xor r8d,r8d; mov rax,[rcx]; mov rax,[rax+0x48]; call [0x140e09ab8]`
+  （hal->notifyHPD(true,false) 重读 caps；slot 0x48=0x140026ba0，thunk 0x140e09ab8）；
+  再 `getRevisionMajor`（slot 0x98=0x140026390）≥1 → jmp 0x14003f747（通过门），否则有界回 cave 重试。
+- B2（最短）：0x14003f72b → cave：sleep(150) → jmp 0x14003f747（不重读直接放行，靠下游再读）。
+- 未构建；要建需：jcc 目标 rel32 计算 + cave 字节 + 与 v17 共存（v18 = v17 + B）。
