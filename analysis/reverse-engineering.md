@@ -1104,5 +1104,12 @@ user Win+P (23:12) -> force-mode still shows 3840x2160@60 / 375 modes / 4K [50,5
 - 重建：改 RIP 相对 lea（Keystone 的 [0x14134ab00] 语法生成正确 RIP-rel）；blob 358B + 15B NOP = 373。新 unsigned 399768706344f22360ef818ba6ff4d0e / signed 515674909E7AB612097F6FF796FF0FC0（Valid）。地址随缩：gateA stub 0x140d8b0b9、nearrev1 0x140d8b0e0（gateB entry 仍 0x140d8b08b）。
 - 重跑 unicorn 流控结果同前（gateB 三路 + gateA + nearrev1 eax0/1/2）。重签后重装：DriverStore md5=5156…，设备 Status OK/Running。
 
+### Round 52 — 装机后状态：尚无新冷启动；复核 KASLR 基址
+
+- 21:25 检查：LastBootUpTime=21:06:14（早于 21:20 装机）→ 还没有装 v18abnm 后的新 cold boot；boot-history 尾巴仍是 21:07:18（v18log）。
+- DriverStore md5=515674909E7AB612097F6FF796FF0FC0，Status OK/Running；registry GateA/GateB/NmRev/NmOff=0。
+- EnumDeviceDrivers 复测 nvlddmkm.sys base=FFFFF800293A0000（与重装前同）→ KASLR 确已偏移，v18abnm 的 RIP-relative 修正是必要的。等下一次冷启动读四值。
+
+
 
 
