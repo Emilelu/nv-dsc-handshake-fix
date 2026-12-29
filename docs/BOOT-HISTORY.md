@@ -289,7 +289,7 @@ To isolate: (a) on v9, plug HDMI back -> see if 152 disappears / artifacts retur
 
 ## 2026-12-29 21:20 — 用户授权 v18-AB+NM（两门都覆盖+近失计数）已装机
 
-- 610.v18abnm.sys md5 0743D04356CE58070B9E1BC37714B8C6（signed valid），设备 Status OK；registry GateA/GateB/NmRev/NmOff=0。
+- 610.v18abnm.sys md5 515674909E7AB612097F6FF796FF0FC0（signed valid），设备 Status OK；registry GateA/GateB/NmRev/NmOff=0。
 - 说明见 analysis/v18abnm-diagnostic.md；等下一次冷启动读 gateA/gateB/nmRev/nmOff。
 
 

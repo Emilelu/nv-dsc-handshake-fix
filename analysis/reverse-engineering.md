@@ -1088,14 +1088,21 @@ user Win+P (23:12) -> force-mode still shows 3840x2160@60 / 375 modes / 4K [50,5
 
 ### Round 51 — v18-AB+NM：用户授权「试都覆盖的+加近失计数的」→ 已装机
 
-- 用户 2026-12-29 授权两件一起做：v18-AB 两门都覆盖 + 近失计数。构建文件 610.v18abnm.unsigned.sys（MD5 fbdbb378736300879258cb46475d05f8）/ 610.v18abnm.sys（0743D04356CE58070B9E1BC37714B8C6，121,371,880 B，LocalDSCFix Valid）。
-- 在 v18-AB (b03ca24…) 上追加，全部新代码放 0x140d8b08b 的 373B 零填充（用到精确末尾）：
-  - GateA：0x140031513 的 jne 改到新 stub 0x140d8b0bc → inc [0x14134ab04] 并 RtlWrite NmOff → 写 GateA → jmp 0x1400316f8（v18-A 原目标）。
+- 用户 2026-12-29 授权两件一起做：v18-AB 两门都覆盖 + 近失计数。构建文件 610.v18abnm.unsigned.sys（MD5 399768706344f22360ef818ba6ff4d0e）/ 610.v18abnm.sys（515674909E7AB612097F6FF796FF0FC0，121,371,880 B，LocalDSCFix Valid）。
+- 在 v18-AB (b03ca24…) 上追加，全部新代码放 0x140d8b08b 的 373B 零填充的前 358B（0x140d8b08b–0x140d8b1f1，余15B NOP）：
+  - GateA：0x140031513 的 jne 改到新 stub 0x140d8b0b9 → inc [0x14134ab04] 并 RtlWrite NmOff → 写 GateA → jmp 0x1400316f8（v18-A 原目标）。
   - GateB：0x140d312c5 原入口首指令改 jmp 0x140d8b08b → inc [0x14134ab00] 并 RtlWrite NmRev → 写 GateB → mov rcx,[rbx+0xa8] → jmp 0x140d312cc（接原 v18-B cave 余部）。
-  - near-rev1：0x14003f70d 原 cmp eax,1; ja 0x14003f747（5B）→ jmp 0x140d8b0e6；stub: test eax,eax; jne; 若 eax==0 → inc [0x14134ab00]+RtlWrite NmRev → xor eax,eax → cmp eax,1; ja 0x14003f747 → jmp 0x14003f712。捕获第一次 getRevisionMajor 返回 0 但第二发救回（near-miss）。
+  - near-rev1：0x14003f70d 原 cmp eax,1; ja 0x14003f747（5B）→ jmp 0x140d8b0e0；stub: test eax,eax; jne; 若 eax==0 → inc [0x14134ab00]+RtlWrite NmRev → xor eax,eax → cmp eax,1; ja 0x14003f747 → jmp 0x14003f712。捕获第一次 getRevisionMajor 返回 0 但第二发救回（near-miss）。
   - 变量：NmRev=0x14134ab00（getRevisionMajor 返回 0 的检查点计数），NmOff=0x14134ab04（isDpcdOffline 返回 true 的检查点计数）。每次 inc 后 RtlWriteRegistryValue 写同值；registry 名 NmRev / NmOff。
 - unicorn 流控（worklog/tmp_v18abnm_test.py）：GateB 首试成功 → 0x14003f747 (NmRev=1,GateB=1,sleep1,notify1)；两败后成 → sleep3；全败 → 0x140040e3b (sleep4)；gateA 分支 → NmOff=1,GateA=1→0x1400316f8→sleep→0x140031709；nearrev1 eax0 → NmRev=1→0x14003f715，eax1→0x715 无记录，eax2→0x14003f747。修了一个栈帧 overwrite 的 bug（sub 0x28→0x38）。
-- 已 apply（scripts/apply-v18abnm.ps1, logs/apply-v18abnm.txt）：C07D… → 0743…，设备 Status OK/Running。registry GateA/GateB/NmRev/NmOff 全 0；record-boot 已读出 nmRev/nmOff。
+- 已 apply（scripts/apply-v18abnm.ps1, logs/apply-v18abnm.txt）：C07D… → 5156…，设备 Status OK/Running。registry GateA/GateB/NmRev/NmOff 全 0；record-boot 已读出 nmRev/nmOff。
 - 判读：失败/成功后看 gateA/gateB 谁置一 + Nm 计数（NmRev>0 表示 getRevisionMajor 0 的 near miss 出现）；本轮同时覆盖两门，不再等自然失败来区分门。
+
+### Round 51b — 发现并修掉 KASLR 绝对地址 bug；v18abnm 重建重签重装（当前生效）
+
+- 装后查：EnumDeviceDrivers 得 nvlddmkm 实际加载基址 FFFFF800293A0000 ≠ 0x140000000。第一版 v18abnm（unsigned fbdbb3… / signed 0743…）里的 movabs 绝对地址（3 处 r10 变量地址 + 2 处 IAT 0x140e093e8）在加载偏移下全错且无 reloc → gate 一旦触发会写错/崩。已废弃（只装过几分钟，未重启）。
+- 重建：改 RIP 相对 lea（Keystone 的 [0x14134ab00] 语法生成正确 RIP-rel）；blob 358B + 15B NOP = 373。新 unsigned 399768706344f22360ef818ba6ff4d0e / signed 515674909E7AB612097F6FF796FF0FC0（Valid）。地址随缩：gateA stub 0x140d8b0b9、nearrev1 0x140d8b0e0（gateB entry 仍 0x140d8b08b）。
+- 重跑 unicorn 流控结果同前（gateB 三路 + gateA + nearrev1 eax0/1/2）。重签后重装：DriverStore md5=5156…，设备 Status OK/Running。
+
 
 
