@@ -1114,6 +1114,14 @@ user Win+P (23:12) -> force-mode still shows 3840x2160@60 / 375 modes / 4K [50,5
 
 - Get-Date 21:26:53；LastBoot 21:06:14 未变；GateA/GateB/NmRev/NmOff=0；DriverStore md5 5156…。等 next cold boot。
 
+### Round 54 — v18-AB+NM 装机后首次冷启动（12-29 23:40:56）：成功，四值全 0
+
+- 用户 23:53 报「冷启动了」。实测：LastBootUpTime 2026-12-29 23:40:56；boot-history 自动记录 23:42:07（uptime=71s）：current=3840x2160@152/32bpp | 4K=[50,59,60,100,120,152] | 152=YES | drv=515674909E7AB612097F6FF796FF0FC0 | gateA=0 gateB=0 nmRev=0 nmOff=0。
+- DriverStore md5 仍 5156…（v18abnm），设备 Status OK；registry GateA/GateB/NmRev/NmOff 全 0。record-boot.ps1 新版（带 nmRev/nmOff 读出）已实际运行成功。
+- 判读：这次成功 boot 没有走到 assessLink 的 isDpcdOffline 早退门（gateA=0），没有走到 isAtLeastVersion 门（gateB=0），getRevisionMajor 没有返回 0 的检查点（nmRev=0），isDpcdOffline 没有返回 true（nmOff=0）。成功路径本就绕开两门，四值全 0 属预期，也说明记录没有误报。
+- 局限：只有成功样本，仍无法区分 12-28 失败命中的是哪道门；若下次仍失败且 gateA/gateB 均为 0，则两门都不是，需找第三处（或探针本身未覆盖到的路径）。v18abnm 现为现役，继续等失败样本或主动复现试验。
+
+
 
 
 

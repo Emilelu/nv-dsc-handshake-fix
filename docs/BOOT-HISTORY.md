@@ -292,4 +292,9 @@ To isolate: (a) on v9, plug HDMI back -> see if 152 disappears / artifacts retur
 - 610.v18abnm.sys md5 515674909E7AB612097F6FF796FF0FC0（signed valid），设备 Status OK；registry GateA/GateB/NmRev/NmOff=0。
 - 说明见 analysis/v18abnm-diagnostic.md；等下一次冷启动读 gateA/gateB/nmRev/nmOff。
 
+## 2026-12-29 23:40:56 — v18-AB+NM 装机后首次冷启动：成功，四值全 0
+
+- boot-history 23:42:07（uptime=71s）：current=3840x2160@152/32bpp | 4K=[50,59,60,100,120,152] | 152=YES | drv=515674909E7AB612097F6FF796FF0FC0 | gateA=0 gateB=0 nmRev=0 nmOff=0。
+- 判读：本次成功 boot 未走两道早退门，getRevisionMajor 无返回 0、isDpcdOffline 无返回 true 的检查点。仍无失败样本，两门谁是真凶未定。
+
 
