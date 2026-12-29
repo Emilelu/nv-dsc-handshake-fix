@@ -1110,6 +1110,11 @@ user Win+P (23:12) -> force-mode still shows 3840x2160@60 / 375 modes / 4K [50,5
 - DriverStore md5=515674909E7AB612097F6FF796FF0FC0，Status OK/Running；registry GateA/GateB/NmRev/NmOff=0。
 - EnumDeviceDrivers 复测 nvlddmkm.sys base=FFFFF800293A0000（与重装前同）→ KASLR 确已偏移，v18abnm 的 RIP-relative 修正是必要的。等下一次冷启动读四值。
 
+### Round 53 — 21:26 复查：仍无新冷启动，状态不变
+
+- Get-Date 21:26:53；LastBoot 21:06:14 未变；GateA/GateB/NmRev/NmOff=0；DriverStore md5 5156…。等 next cold boot。
+
+
 
 
 
