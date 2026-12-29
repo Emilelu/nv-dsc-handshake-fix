@@ -280,3 +280,10 @@ To isolate: (a) on v9, plug HDMI back -> see if 152 disappears / artifacts retur
 - After monitor power cycle: `DISPLAY1 current=3840x2160@152 | 378 modes | 4K 6` (20:01:18).
 - v17 valid tally now **8 YES / 1 NO** (first failure). Same class as v9's 16:21:34 black-screen-until-Win+P / v16's 02:22.
 - PnP (12-28): 19:57:11.767 Kernel-PnP/Device Management 1010 `DISPLAY\HKM2800\...UID4352` surprise removed (reported missing on the bus); DEVPKEY LastArrivalDate 19:57:12 -> user monitor power-cycle at ~19:57:11. No Configuration-Change-Monitor event during 19:56:29-19:57:11 (good 12-27 23:41:09 has one) -> external display never configured at boot. v16 02:22 had 16 HKM2800 removals 02:22:13-02:23:38 (~4s cadence).
+
+## 2026-12-29 — v18log 诊断版 4 次冷启动全成功（gateA=0 gateB=0）
+
+- 00:06:00 / 00:33:00 / 03:07:29 / 21:07:18 四条记录：152=YES，drv=C07DB3C7…，gateA=0 gateB=0。
+- 成功路径不走两道短路门，gate=0 属预期；v18log 4/4 成功。v17 有效计数（含 12-28 22:40 成功）9 YES / 1 NO。
+- 仍无失败样本：v17 的 1/10 失败率下 4 连成功概率 0.9^4≈66%（不奇怪），但被动等不可靠。
+

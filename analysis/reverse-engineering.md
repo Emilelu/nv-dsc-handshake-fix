@@ -1075,3 +1075,13 @@ user Win+P (23:12) -> force-mode still shows 3840x2160@60 / 375 modes / 4K [50,5
   registry 键已建 GateA=0 GateB=0；tools/record-boot.ps1 已加 gateA/gateB 读出。
 - 读法：冷启动后看 boot-history 行尾 gateA= / gateB= 或读 HKLM\SOFTWARE\NvDscGateLog。
   1=命中该门；都 0=两门都不是。详见 analysis/v18log-diagnostic.md。回退：610.v17.sys 拷回。
+
+### Round 50 — v18log 4 次冷启动全成功（gateA=0 gateB=0），仍无失败样本
+
+- v18log 装机后 boot-history：00:06:00 / 00:33:00 / 03:07:29 / 21:07:18 四次全部 152=YES、gateA=0 gateB=0（v18log 4/4 成功）。
+- 成功路径不走两道短路门 → gate=0 属预期，记录链路正常（无误报）。
+- 失败率：v17 有效计数至 12-28 19:56 为 8 YES / 1 NO；12-28 22:40 成功 → 9 YES / 1 NO = 10 次 1 次失败（~10%）。
+  若 p≈0.1：4 连成功概率 0.9^4≈66%（不奇怪），平均 ~10 次才中 1 次，95% 把握需 ~29 次。样本少、区间宽 → 被动等不可靠。
+- 可选（未做）：(1) 主动造“AUX 未就绪”：冷启动前关显示器电源/拔 DP 线，Windows 起来 30–60s 后再开→看 GateA/GateB；
+  (2) 给 v18log 加“近失”计数探针（isDpcdOffline 返回值 / getRevisionMajor 返回值 每次调用）；(3) 直接 v18-AB 两门都覆盖（需授权）。
+
