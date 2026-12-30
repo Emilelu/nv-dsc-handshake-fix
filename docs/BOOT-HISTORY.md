@@ -302,5 +302,6 @@ To isolate: (a) on v9, plug HDMI back -> see if 152 disappears / artifacts retur
 - boot-history 23:55:09（uptime=63s）：current=3840x2160@152/32bpp | 4K=[50,59,60,100,120,152] | 152=YES | drv=515674909E7AB612097F6FF796FF0FC0 | gateA=0 gateB=0 nmRev=0 nmOff=0。
 - 外屏 HKM2800 Present/OK，LastArrivalDate 23:54:49；内屏 SHP1574 23:54:15；Kernel-PnP 1010 在 23:54:49.044 把 HKM2800 surprise removed，同秒重新到达（audio 端点同时移除后重新枚举）。
 - 判读：外屏被识别；23:54:49 有一次掉线+重连（像开机/唤醒）。「关电源」可能只是待机，DP 仍带电，所以开机时系统可能已经看到它 → 这次不算「开机时外屏缺席」的测试。两门未走到（四值 0），未复现 12-28。
+- 补充（用户确认）：23:54:49 是用户手动打开外屏。被同时 surprise removed 的音频端点 {79318E83…} 是 G28XR (NVIDIA High Definition Audio)（与 HKM2800 同 ContainerId），23:54:50.7 重新枚举 → 外屏在开机时一直以「待机」形态在线（显示+音频 devnode 都在），23:54:49 按电源引起短暂掉线+重连。故本次是待机→开机重枚举的成功样本，不是「开机时外屏缺席」试验。
 
 
