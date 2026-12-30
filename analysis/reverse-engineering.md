@@ -1121,6 +1121,16 @@ user Win+P (23:12) -> force-mode still shows 3840x2160@60 / 375 modes / 4K [50,5
 - 判读：这次成功 boot 没有走到 assessLink 的 isDpcdOffline 早退门（gateA=0），没有走到 isAtLeastVersion 门（gateB=0），getRevisionMajor 没有返回 0 的检查点（nmRev=0），isDpcdOffline 没有返回 true（nmOff=0）。成功路径本就绕开两门，四值全 0 属预期，也说明记录没有误报。
 - 局限：只有成功样本，仍无法区分 12-28 失败命中的是哪道门；若下次仍失败且 gateA/gateB 均为 0，则两门都不是，需找第三处（或探针本身未覆盖到的路径）。v18abnm 现为现役，继续等失败样本或主动复现试验。
 
+### Round 55 — 12-30 23:54:06 冷启动（用户先关外屏电源）：仍成功，四值全 0；外屏 23:54:49 才到达
+
+- 实测：LastBootUpTime 2026-12-30 23:54:06；boot-history 23:55:09（uptime=63s）：current=3840x2160@152/32bpp | 4K=[50,59,60,100,120,152] | 152=YES | drv=515674909E7AB612097F6FF796FF0FC0 | gateA=0 gateB=0 nmRev=0 nmOff=0。registry 四值全 0。
+- 用户：这次冷启动依旧成功，关外屏电源开的机，但好像还是识别到了外屏？
+- PnP 实测：HKM2800 Status OK / Present；DEVPKEY_Device_LastArrivalDate=2026-12-30 23:54:49；内屏 SHP1574(UID4355) LastArrivalDate=23:54:15。
+- Kernel-PnP/Device Management 日志：23:54:49.044 id=1010 `DISPLAY\HKM2800\5&24484225&0&UID4352 has been surprise removed as it is reported as missing on the bus`；23:54:49.046 同刻移除其 MMDEVAPI 音频端点；23:54:50.688/50.700 音频状态变化（重新枚举）。该日志里 HKM2800 只有两条 1010：23:54:49.044 与 21:52:01.869（上上次会话中）。
+- 判读：外屏确实被识别了。1010 说明 23:54:49.044 该设备从总线上被 surprise remove，同一秒又到达（LastArrivalDate 23:54:49）——即 23:54:49 有一次掉线+重连，像是那时才把显示器开机/唤醒。不能确认开机瞬间（23:54:15–49）它是否已在总线上：若「关电源」只是待机（DP/AUX 仍带电），GPU 可能在开机时就已读到 EDID 并配置好，23:54:49 的 remove+arrive 是待机→唤醒的重枚举。无论哪种，这次都不是「开机时外屏缺席」的测试。
+- 四值全 0：两门都没走到，getRevisionMajor 无返回 0、isDpcdOffline 无返回 true → 这次（含 23:54:49 的到达/重连）走的是正常路径，没有复现 12-28 的冷启动 AUX 未就绪。
+- 下一步：要真正造「开机时外屏不可见」，需在开机全程让 HPD 无效（拔掉 DP 线，或把显示器彻底断电而不是待机），开机并等 record 跑完后再接上，读四值；或确认 23:54:49 是否用户手动开机。
+
 
 
 
