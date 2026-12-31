@@ -305,3 +305,10 @@ To isolate: (a) on v9, plug HDMI back -> see if 152 disappears / artifacts retur
 - 补充（用户确认）：23:54:49 是用户手动打开外屏。被同时 surprise removed 的音频端点 {79318E83…} 是 G28XR (NVIDIA High Definition Audio)（与 HKM2800 同 ContainerId），23:54:50.7 重新枚举 → 外屏在开机时一直以「待机」形态在线（显示+音频 devnode 都在），23:54:49 按电源引起短暂掉线+重连。故本次是待机→开机重枚举的成功样本，不是「开机时外屏缺席」试验。
 
 
+## 2026-12-31 13:02:35 — 冷启动后进桌面才插 DP：成功（v18abnm 第 6 次不同 boot）
+
+- 内屏到达 13:02:45；外屏 HKM2800 到达 13:03:28（用户进桌面一会儿才插 DP，无 surprise removal）；记录 13:03:41：152=YES，drv=5156…，gateA=0 gateB=0 nmRev=0 nmOff=0；插入后约 13s 即 152。
+- 用户指出本机独显直连+关 CSM，外接显示要等系统加载驱动后才输出 → 「同时上电」复现思路作废（显示器早已就绪）。
+- v18abnm 迄今 6 次不同 boot 全成功、四值全 0（其中 12-30 22:26:45 那条是 16:23:00 启动的重复记录）。
+
+
